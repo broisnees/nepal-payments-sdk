@@ -1,3 +1,4 @@
+import { header, home, icon } from "./layout.mjs";
 import { createHash } from "node:crypto";
 import { gateways, guides } from "./guides.mjs";
 import TurndownService from "turndown";
@@ -30,8 +31,14 @@ for (const color of ["black", "white"]) {
 }
 copyFileSync("logos/nepal-payments-black.svg", "dist/mark.svg");
 const brand = `<a class="brand" href="/"><img class="light-logo" src="${icons.black}" width="32" height="32" alt=""><img class="dark-logo" src="${icons.white}" width="32" height="32" alt="">Nepal Payments</a>`;
-const cssVersion = createHash("sha256").update(readFileSync("site.css")).digest("hex").slice(0,12);
-copyFileSync("peaks.svg", "dist/peaks.svg");
+const cssVersion = createHash("sha256")
+  .update(readFileSync("site.css"))
+  .digest("hex")
+  .slice(0, 12);
+const jsVersion = createHash("sha256")
+  .update(readFileSync("site.js"))
+  .digest("hex")
+  .slice(0, 12);
 writeFileSync(
   "dist/_headers",
   "/docs/*.md\n  Content-Type: text/plain; charset=utf-8\n",
@@ -53,8 +60,7 @@ execFileSync(
   ["pack", "--silent", "--pack-destination", resolve("dist")],
   { cwd: "..", stdio: "inherit" },
 );
-for (const file of ["site.css", "site.js"])
-  copyFileSync(file, "dist/" + file);
+for (const file of ["site.css", "site.js"]) copyFileSync(file, "dist/" + file);
 copyFileSync(
   "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   "dist/inter.woff2",
@@ -300,15 +306,9 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js" defer></script></head><body>
- ${
-   path === "/"
-     ? `<header><nav class="wrap">${brand}<a href="/docs/">Docs</a><a class="wide" href="/docs/api/">API reference</a><a class="wide" href="${repo}">GitHub ↗</a><button id="theme" aria-label="Toggle color theme">☼</button></nav></header>`
-     : ` <div class="wrap top"><a href="/docs/">SDK v${version} ›</a><a href="${repo}">☆ Star on GitHub</a><button id="theme" aria-label="Toggle color theme">☼</button></div>
- <header><nav class="wrap">${brand}<a class="wide" href="/docs/">Docs</a><a class="wide" href="/docs/checkout/">Checkout</a><a class="wide" href="/docs/verify/">Verification</a><a class="wide" href="/docs/api/">API</a>${path.startsWith("/docs/") ? `<a class="pill" href="/${archive}" download>↓  Download</a>` : '<a class="pill" href="/docs/">Get started</a>'}</nav></header>
-`
- }
- <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · MIT</span><a href="/docs/api/">API reference</a><a href="${repo}">GitHub ↗</a></footer></body></html>`,
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="light" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js?v=${jsVersion}" defer></script></head><body>
+ ${header(brand, repo)}
+ <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · v${version}</span><a href="/docs/api/">API reference</a><a href="/docs/agents/">Agents</a><a href="${repo}">GitHub ↗</a></footer></body></html>`,
   );
 }
 const markdown = new TurndownService({
@@ -326,6 +326,8 @@ const groups = {
   Gateways: gateways.map((g) => g[0]),
   Reference: ["verify", "api", "security", "agents"],
 };
+const order = Object.values(groups).flat();
+sections.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
 for (const [i, [slug, title, body]] of sections.entries()) {
   const next = sections[(i + 1) % sections.length];
   const md = url(slug) + "index.md";
@@ -344,14 +346,14 @@ for (const [i, [slug, title, body]] of sections.entries()) {
         `<section><strong>${label}</strong>${links.map((s) => `<a href="${url(s)}" ${slug === s ? 'aria-current="page"' : ""}>${s ? sections.find((item) => item[0] === s)[1] : "Getting started"}</a>`).join("")}</section>`,
     )
     .join("");
-  const toc = `<strong>On this page</strong>${headings.join("")}<a class="markdown" href="${md}">View as Markdown</a>`;
+  const toc = `<strong>${icon("list")} On this page</strong>${headings.join("")}<a class="markdown" href="${md}">View as Markdown</a><a href="/llms.txt">Agent index</a>`;
   page(
     url(slug),
     title,
     `<div class="docs">
  <details class="mobile"><summary>Documentation</summary>${nav}${toc}</details>
- <aside class="sidebar" aria-label="Documentation">${nav}</aside>
- <article><h1>${title}</h1>${article}<a class="next" href="${url(next[0])}">${next[1]} →</a></article>
+ <aside class="sidebar" aria-label="Documentation"><button data-search>${icon("search")} Search docs <kbd>⌘ K</kbd></button>${nav}</aside>
+ <article><div class="crumb"><a href="/docs/">Docs</a> / ${Object.keys(groups).find((group) => groups[group].includes(slug))}</div><h1>${title}</h1>${article}<a class="next" href="${url(next[0])}">${next[1]} →</a></article>
  <aside class="toc" aria-label="On this page">${toc}</aside></div>`,
   );
   writeFileSync(
@@ -381,19 +383,20 @@ writeFileSync(
     )
     .join("\n---\n\n"),
 );
-page(
-  "/",
-  "TypeScript SDK",
-  `<section class="welcome"><div>
-<a class="version" href="https://www.npmjs.com/package/nepal-payments-sdk">TYPESCRIPT SDK &nbsp; / &nbsp; V${version} ↗</a>
-<h1>Payments in Nepal<span>.</span></h1>
-<p>Connect your website to nine payment gateways using your own merchant accounts.</p>
-<div class="start"><a class="pill" href="/docs/">Get started &nbsp; →</a><div class="install code"><code>${install}</code><button aria-label="Copy npm install command" data-copy>Copy</button></div></div>
-</div><div class="stamp" aria-hidden="true"><div><strong>नेपाल</strong><span>✳</span><b>NEPAL &nbsp; / &nbsp; NPR</b></div></div></section>
-<section class="directory"><div class="heading"><h2>Choose a gateway</h2><a href="/docs/agents/">Docs for agents ↗</a></div>
-<div class="providers">${gateways.map(([id, name, kind, color, letter]) => `<a href="/docs/${id}/"><i style="--ink:${color}">${letter}</i><div><strong>${name}</strong><small>${kind}</small></div><span>→</span></a>`).join("")}</div></section>
-<div class="links"><a href="/docs/checkout/">Checkout guide →</a><a href="/docs/verify/">Verify a payment →</a><a href="/docs/security/">Production checklist →</a></div>`,
+writeFileSync(
+  "dist/search.json",
+  JSON.stringify(
+    sections.map(([slug, title]) => ({
+      title,
+      href: url(slug),
+      text: readFileSync("dist" + url(slug) + "index.md", "utf8").replace(
+        /\s+/g,
+        " ",
+      ),
+    })),
+  ),
 );
+page("/", "TypeScript SDK", await home(code, installBlock));
 writeFileSync(
   "dist/404.html",
   '<!doctype html><title>Page not found</title><a href="/docs/">Return to the SDK quickstart</a>',
