@@ -61,10 +61,10 @@ export function icon(name) {
   return `<svg class="i-${name}" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">${nodes}</svg>`;
 }
 export function header(brand, repo, docs) {
-  const links = `<a href="/docs/">docs</a><a href="/docs/checkout/">checkout</a><a href="/#gateways">gateways</a><a href="/docs/api/">api</a>`;
+  const links = `<a href="/docs/">docs</a><a href="/docs/checkout/">checkout</a><a href="/docs/providers/">providers</a><a href="/docs/api/">api</a>`;
   const navigation = docs
     ? links
-    : `<a href="/docs/">Docs</a><a href="/docs/api/">API</a>`;
+    : `<a href="/docs/">Docs</a><a href="#gateways">Gateways</a><a href="/docs/api/">API</a>`;
   return `<header><nav class="wrap">${brand}<div class="links">${navigation}</div>
  <button data-search aria-label="Search documentation">${icon("search")}</button>${docs ? "" : `<button id="theme" aria-label="Toggle color theme">${icon("theme")}${icon("sun")}</button>`}
  <a class="github" href="${repo}" aria-label="GitHub">${icon("github")}<span>GitHub</span></a>
@@ -164,20 +164,24 @@ export async function walkthrough(code) {
         `<h2>${label}</h2><p>${detail}</p>${await code(sample, file)}<p><a href="/docs/${guide}/">${title} →</a></p>`,
     ),
   );
-  return `<p>Follow an eSewa sandbox checkout from the browser to your server and back. The database helpers are placeholders for your application.</p>${examples.join("")}`;
+  return `<p>Follow an eSewa sandbox checkout from the browser to your server and back. See <a href="/docs/database/">Database setup</a> for working database helpers.</p>${examples.join("")}`;
 }
 
-export function home(installBlock, gatewayIcons) {
-  return `<div class="start-grid">
-  <section class="start-here">
-    <h1>Nepal Payments SDK</h1>
-    <p>Accept payments through nine gateways from your TypeScript server using your own merchant accounts.</p>
-    <div class="terminal">${installBlock}</div>
-    <a class="quick" href="/docs/quick-start/">Quick Start ${icon("arrow")}</a>
+export function home(installBlock, gatewayIcons, version) {
+  const logo = id => `<img width="26" height="26" src="${gatewayIcons[id]}" alt="">`;
+  const pill = (id,name) => `<a href="/docs/${id}/">${logo(id)}${name}</a>`;
+  return `<section class="start-here">
+    <canvas id="cubes" aria-hidden="true"></canvas>
+    <div class="intro">
+      <a class="release" href="/docs/quick-start/#install"><i></i>v${version} on npm ${icon("arrow")}</a>
+      <h1>Nepal Payments <em>SDK</em></h1>
+      <p>Accept payments with <span>${pill("esewa","eSewa")},</span> <span>${pill("khalti","Khalti")},</span> ${pill("fonepay","Fonepay")}<br> and <a href="#gateways">six more gateways</a> directly from your TypeScript server.</p>
+      <div class="actions"><a class="quick" href="/docs/quick-start/">Get started ${icon("arrow")}</a>
+      <div class="terminal">${installBlock}</div></div>
+    </div>
   </section>
   <section id="gateways" aria-labelledby="gateways-title">
-    <h2 id="gateways-title">Gateway guides</h2>
-    ${gateways.map(([id, name, detail]) => `<a href="/docs/${id}/"><img width="26" height="26" src="${gatewayIcons[id]}" alt=""><strong>${name}</strong><span>${detail.split(" · ")[1]}</span>${icon("arrow")}</a>`).join("")}
-  </section>
-  </div>`;
+    <h2 id="gateways-title">Gateway guides</h2><a class="compare" href="/docs/providers/">Compare all ${icon("arrow")}</a>
+    <div class="directory">${gateways.map(([id, name, detail]) => `<a href="/docs/${id}/">${logo(id)}<div><strong>${name}</strong><span>${detail.split(" · ")[1]}</span></div>${icon("arrow")}</a>`).join("")}</div>
+  </section>`;
 }
