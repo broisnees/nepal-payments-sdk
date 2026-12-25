@@ -18,9 +18,19 @@ const archive = name + "-" + version + ".tgz";
 const install = "npm install " + name;
 rmSync("dist", { force: true, recursive: true });
 mkdirSync("dist");
-const mark = readFileSync("mark.svg");
-const icon = "/nepal-" + createHash("sha256").update(mark).digest("hex").slice(0, 12) + ".svg";
-writeFileSync("dist" + icon, mark);
+const icons = {};
+for (const color of ["black", "white"]) {
+  const path = "logos/nepal-payments-" + color;
+  const svg = readFileSync(path + ".svg");
+  const hash = createHash("sha256").update(svg).digest("hex").slice(0, 12);
+  icons[color] = "/" + path + "-" + hash + ".svg";
+  mkdirSync("dist/logos", { recursive: true });
+  writeFileSync("dist" + icons[color], svg);
+  copyFileSync(path + ".png", "dist/" + path + ".png");
+}
+copyFileSync("logos/nepal-payments-black.svg", "dist/mark.svg");
+const brand = `<a class="brand" href="/"><img class="light-logo" src="${icons.black}" width="32" height="32" alt=""><img class="dark-logo" src="${icons.white}" width="32" height="32" alt="">Nepal Payments</a>`;
+const cssVersion = createHash("sha256").update(readFileSync("site.css")).digest("hex").slice(0,12);
 copyFileSync("peaks.svg", "dist/peaks.svg");
 writeFileSync(
   "dist/_headers",
@@ -43,7 +53,7 @@ execFileSync(
   ["pack", "--silent", "--pack-destination", resolve("dist")],
   { cwd: "..", stdio: "inherit" },
 );
-for (const file of ["site.css", "site.js", "mark.svg"])
+for (const file of ["site.css", "site.js"])
   copyFileSync(file, "dist/" + file);
 copyFileSync(
   "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
@@ -290,12 +300,12 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icon}" type="image/svg+xml"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script></head><body>
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js" defer></script></head><body>
  ${
    path === "/"
-     ? `<header><nav class="wrap"><a class="brand" href="/"><img src="${icon}" width="30" height="30" alt="">Nepal Payments</a><a href="/docs/">Docs</a><a class="wide" href="/docs/api/">API reference</a><a class="wide" href="${repo}">GitHub ↗</a><button id="theme" aria-label="Toggle color theme">☼</button></nav></header>`
+     ? `<header><nav class="wrap">${brand}<a href="/docs/">Docs</a><a class="wide" href="/docs/api/">API reference</a><a class="wide" href="${repo}">GitHub ↗</a><button id="theme" aria-label="Toggle color theme">☼</button></nav></header>`
      : ` <div class="wrap top"><a href="/docs/">SDK v${version} ›</a><a href="${repo}">☆ Star on GitHub</a><button id="theme" aria-label="Toggle color theme">☼</button></div>
- <header><nav class="wrap"><a class="brand" href="/"><img src="${icon}" width="28" height="28" alt="">Nepal Payments</a><a class="wide" href="/docs/">Docs</a><a class="wide" href="/docs/checkout/">Checkout</a><a class="wide" href="/docs/verify/">Verification</a><a class="wide" href="/docs/api/">API</a>${path.startsWith("/docs/") ? `<a class="pill" href="/${archive}" download>↓  Download</a>` : '<a class="pill" href="/docs/">Get started</a>'}</nav></header>
+ <header><nav class="wrap">${brand}<a class="wide" href="/docs/">Docs</a><a class="wide" href="/docs/checkout/">Checkout</a><a class="wide" href="/docs/verify/">Verification</a><a class="wide" href="/docs/api/">API</a>${path.startsWith("/docs/") ? `<a class="pill" href="/${archive}" download>↓  Download</a>` : '<a class="pill" href="/docs/">Get started</a>'}</nav></header>
 `
  }
  <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · MIT</span><a href="/docs/api/">API reference</a><a href="${repo}">GitHub ↗</a></footer></body></html>`,
