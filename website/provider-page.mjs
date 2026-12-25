@@ -18,16 +18,9 @@ export function files(id) {
       "attemptId: string,\n  signedFields: Record<string, string>,\n",
       "receipt, signedFields",
     ],
-    token: ["attemptId: string, token: string", "receipt, { token }"],
   }[p.verifyArg] ?? ["attemptId: string", "receipt"];
   const args = verify[0].includes("\n") ? "\n  " + verify[0] : verify[0];
-  const record =
-    id === "getpay"
-      ? `  if (result.status !== "pending") {
-    // Never "paid" here. Confirm it in the merchant portal.
-    await closeAttempt(attemptId, result.status);
-  }`
-      : `  if (result.status === "paid") {
+  const record = `  if (result.status === "paid") {
     await recordPayment(attemptId, result.transactionId);
   } else if (result.status !== "pending") {
     await closeAttempt(attemptId, result.status);
@@ -59,7 +52,7 @@ export async function ${fnName(id)}(${billing ? "\n  userId: string,\n  orderId:
   return action;
 }`,
     "verify.ts": `import { payments } from "./payments.ts";
-import { closeAttempt, findReceipt${id === "getpay" ? "" : ", recordPayment"} } from "./store.ts";
+import { closeAttempt, findReceipt, recordPayment } from "./store.ts";
 
 export async function settle(${args}) {
   const receipt = await findReceipt(attemptId);
@@ -123,7 +116,6 @@ export async function providerPages(code, wordmarks, icon) {
       );
       const body = `<p>${inline(p.summary)}</p>
 <div class="provider-logo">${logo(id, wordmarks)}</div>
-${p.warning ? warn("Manual review required", p.warning) : ""}
 <h2>How the payment works</h2>${diagram(id, p.name, p.diagram)}${list(p.flow, "ol")}
 ${h("Get your credentials")}<p>${inline(p.credentials)}</p>
 ${table(["Variable", "SDK option", "Value"], p.env.map(([a, b, c]) => ["`" + a + "`", "`" + b + "`", c]))}
@@ -139,7 +131,7 @@ ${h(type === "qr" ? "Show the QR" : "Open the checkout")}<p>${type === "qr" ? 'I
 ${await code(p.browserCode ?? browserCode[type], "browser.js", "js")}
 ${h(p.verifyTitle ?? "Verify on return")}<p>${inline(p.verifyText)}</p>
 ${await code(src["verify.ts"], "verify.ts")}
-${id === "getpay" ? "" : warn("Fulfil only on paid", "A redirect does not prove payment. Deliver the order only after `recordPayment` stores a `paid` result. It ignores repeats, so refreshing the return page is safe.")}
+${warn("Fulfil only on paid", "A redirect does not prove payment. Deliver the order only after `recordPayment` stores a `paid` result. It ignores repeats, so refreshing the return page is safe.")}
 <h3>Status mapping</h3>${table([p.name + " reports", "Meaning", "verify() returns"], p.statuses.map(([a, b, c]) => [a, b, "`" + c + "`"]))}
 <p>Transaction ID: ${inline(p.transaction)}. If the amount or reference differs from the receipt, <code>verify()</code> throws <code>mismatch</code>. See <a href="/docs/errors/">errors and recovery</a>.</p>
 ${extras.join("\n")}
@@ -152,12 +144,12 @@ ${h("Test in the sandbox")}${p.login ? `<p>${p.name} publishes these test detail
       return [id, p.name, body];
     }),
   );
-  const overview = `<p>Compare the nine gateways, then follow the guide for the one you need.</p>
+  const overview = `<p>Compare the eight gateways, then follow the guide for the one you need.</p>
 <div class="logos">${ids.map((id) => `<a href="/docs/${id}/" aria-label="${providers[id].name}">${logo(id, wordmarks)}</a>`).join("")}</div>
 <h2>Compare</h2><p>Every gateway uses the same <code>checkout()</code> and <code>verify()</code> calls. They differ in how the buyer pays and what proves the payment.</p>
 ${table(["Provider", "Type", "Buyer sees", "Signing", "Proof of payment"], ids.map((id) => {
     const p = providers[id];
-    const type = { post: "Hosted page (form)", redirect: "Hosted page (link)", qr: "QR code", getpay: "Card form on your page" }[JSON.parse(p.action).type];
+    const type = { post: "Hosted page (form)", redirect: "Hosted page (link)", qr: "QR code" }[JSON.parse(p.action).type];
     return [`[${p.name}](/docs/${id}/)`, p.kind, id === "fonepay" ? type + " or QR" : type, p.signing, p.proof];
   }))}
 <h2>Which to start with</h2>${list([
@@ -166,7 +158,7 @@ ${table(["Provider", "Type", "Buyer sees", "Signing", "Proof of payment"], ids.m
     "**Fonepay** and **NEPALPAY QR** suit counters and desktop pages where the buyer scans with a bank app.",
     "**NPX** covers many banks and wallets under one contract.",
     "**connectIPS** debits a bank account directly. Apply through your bank.",
-    "**CyberSource** and **GetPay** take cards. Use the one your bank issues.",
+    "**CyberSource** takes cards through your bank.",
   ]).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}
 <h2>QR options</h2>${table(["", "Dynamic QR", "Static QR"], [
     ["Amount", "Fixed by your server", "Typed by the buyer"],
@@ -179,7 +171,7 @@ ${table(["Provider", "Type", "Buyer sees", "Signing", "Proof of payment"], ids.m
     ["eSewa", "Public. `esewa: true` uses them."],
     ["Khalti", "Self-service at `test-admin.khalti.com`"],
     ["Hamro Pay", "Self-service at `pay-sandbox.hamropatro.com`"],
-    ["Fonepay, CyberSource, GetPay", "Your bank"],
+    ["Fonepay, CyberSource", "Your bank"],
     ["connectIPS, NEPALPAY QR", "NCHL, through your bank"],
     ["NPX", "Nepal Payment Solution, during onboarding"],
   ])}

@@ -1,6 +1,6 @@
 # Nepal Payments SDK
 
-Integrate nine Nepali payment options from your Node.js server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
+Integrate eight Nepali payment options from your Node.js server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
 
 This is an early TypeScript implementation with zero runtime dependencies. Local tests use simulated gateway responses. Live payments have not been validated.
 
@@ -47,7 +47,7 @@ In a real app, authenticate the buyer and calculate the total from your database
 
 ## Switch providers
 
-Configure the accounts you use once. Pass the gateway name to the same checkout call. For an ID that fits all nine providers, use `randomBytes(10).toString("hex")` from Node crypto.
+Configure the accounts you use once. Pass the gateway name to the same checkout call. For an ID that fits all eight providers, use `randomBytes(10).toString("hex")` from Node crypto.
 
 | Provider | Browser action | Checkout requests from your server |
 | --- | --- | --- |
@@ -59,9 +59,8 @@ Configure the accounts you use once. Pass the gateway name to the same checkout 
 | [CyberSource](https://sdk.discerns.app/docs/cybersource/) | Secure Acceptance sale with Nepal billing | 0 |
 | [NPX](https://sdk.discerns.app/docs/npx/) | Multipart form | 1 |
 | [Hamro Pay](https://sdk.discerns.app/docs/hamropay/) | Session form | 1 |
-| [GetPay](https://sdk.discerns.app/docs/getpay/) | Operator-hosted browser library | 0 |
 
-Khalti by IME uses the Khalti integration. CyberSource requires billing at checkout and signed response fields in `verify(receipt, fields)`. GetPay needs `verify(receipt, { token })` and manual reconciliation. Its public status response cannot establish merchant ownership, so it never returns paid.
+Khalti by IME uses the Khalti integration. CyberSource requires billing at checkout and signed response fields in `verify(receipt, fields)`.
 
 Use `allowedReturnOrigins` to restrict callbacks to your server's HTTPS origins. Read the [production checklist](https://sdk.discerns.app/docs/security/) and [agent documentation](https://sdk.discerns.app/llms.txt). Your app stores the receipt. There is no SDK account, proxy or hosted payment service.
 

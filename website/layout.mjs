@@ -175,7 +175,7 @@ export function home(installBlock, gatewayIcons, version) {
     <div class="intro">
       <a class="release" href="/docs/quick-start/#install"><i></i>v${version} on npm ${icon("arrow")}</a>
       <h1>Nepal Payments <em>SDK</em></h1>
-      <p>Accept payments with <span>${pill("esewa","eSewa")},</span> <span>${pill("khalti","Khalti")},</span> ${pill("fonepay","Fonepay")}<br> and <a href="#gateways">six more gateways</a> directly from your TypeScript server.</p>
+      <p>Accept payments with <span>${pill("esewa","eSewa")},</span> <span>${pill("khalti","Khalti")},</span> ${pill("fonepay","Fonepay")}<br> and <a href="#gateways">five more gateways</a> directly from your TypeScript server.</p>
       <div class="actions"><a class="quick" href="/docs/quick-start/">Get started ${icon("arrow")}</a>
       <div class="terminal">${installBlock}</div></div>
     </div>

@@ -90,7 +90,6 @@ ${table(["Gateway", "Buyer returns with", "Find the attempt by", "Second argumen
   ["NPX", "GET with `MerchantTxnId`", "Your URL path", "None"],
   ["Hamro Pay", "Redirect to your return URL", "Your URL path", "None"],
   ["CyberSource", "POST with signed fields", "`req_reference_number`", "All POST fields"],
-  ["GetPay", "`token` in the query or fragment", "Your URL path", "`{ token }`"],
 ])}
 <h2>Use the path</h2><p>Put the attempt ID in the path, as in <code>/return/ATTEMPT_ID</code>. Gateways append their own query string, and a query string already present in an eSewa URL can break the result.</p>
 <h2>connectIPS return</h2><p>connectIPS always redirects to the URLs registered with your bank, so there is no attempt ID in the path. Add this route to the <a href="/docs/express/">Express server</a>.</p>
@@ -104,16 +103,6 @@ ${await code(`app.get("/return", async (req, res) => {
 <h2>CyberSource notification</h2><p>CyberSource signs its response, and the signature covers the raw field values. Mount this router before any other body parser. Set its address as the Merchant POST URL in your profile.</p>
 ${await show("cybersource-callback.ts")}
 <p>CyberSource also POSTs the same fields to your return URL through the buyer's browser. Handle that route the same way and finish with a 303 redirect to the order page. Exempt both routes from CSRF tokens, since the signature authenticates them. A cookie with <code>SameSite=Lax</code> is not sent on this cross-site POST, so do not require a login there.</p>
-<h2>GetPay token</h2><p>Some GetPay cards return the token after <code>#</code>, which never reaches the server. Read it on the page and post it to your own route.</p>
-${await code(`const query = new URLSearchParams(location.search);
-const hash = new URLSearchParams(location.hash.slice(1));
-const token = query.get("token") ?? hash.get("token");
-
-await fetch("/api/getpay-return", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ attemptId, token }),
-});`, "getpay-return.js", "js")}
 <h2>Notifications</h2><p>Some gateways can also call your server directly. For NPX and Hamro Pay, take the attempt ID from the notification and run the same <code>settle()</code> function. The notification only tells you to look. Return a success code after the result is stored.</p>`,
     ],
     [
@@ -128,7 +117,6 @@ ${await code("*/5 * * * * cd /srv/shop && node --env-file=.env recheck.ts", "cro
 <h2>What this job cannot check</h2>
 ${table(["Case", "Why", "What to do"], [
   ["CyberSource", "The SDK verifies signed response fields and has no lookup", "Set the Merchant POST URL. Use Business Center for missing ones."],
-  ["GetPay", "Lookup needs the token from the browser", "Check the merchant portal"],
   ["Static QR", "There is no receipt for a single order", "Match credits in the merchant report"],
   ["Attempts with no receipt", "Checkout failed or timed out before the receipt was saved", "Search the attempt ID in the merchant portal"],
 ])}

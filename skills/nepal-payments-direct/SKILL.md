@@ -1,6 +1,6 @@
 ---
 name: nepal-payments-direct
-description: Integrate eSewa, Khalti, Fonepay, NEPALPAY QR, connectIPS, NPX, Hamro Pay, CyberSource or GetPay directly into a website without the Nepal Payments SDK. Use for native gateway requests, signing and server-side verification in any backend language.
+description: Integrate eSewa, Khalti, Fonepay, NEPALPAY QR, connectIPS, NPX, Hamro Pay or CyberSource directly into a website without the Nepal Payments SDK. Use for native gateway requests, signing and server-side verification in any backend language.
 ---
 
 Use the site's existing HTTP and cryptography libraries. Check the merchant's current contract for endpoints, authentication and signing examples. Keep credentials and keys in server configuration. Separate sandbox and live records.
@@ -18,7 +18,6 @@ Treat browser data as untrusted. Recheck pending attempts with bounded backoff. 
 - NPX OnePG — sign the sorted field values, store ProcessId, submit a multipart form and match currency, process, reference and amount through CheckTransactionStatus.
 - Hamro Pay — sign the session request and form separately. The transaction request uses paisa while completed lookup amounts use rupees.
 - CyberSource Secure Acceptance — sign sale fields and validate the signed response field list, HMAC, profile, UUID, reference, amount, currency and decision. Reject duplicate fields.
-- GetPay — use the bank browser bundle and check merchant-status on the server. Require independent merchant confirmation before fulfilment. The public operator key cannot establish ownership.
 
 For Fonepay Dynamic QR, confirm the bank enables QR generation, QR status and transaction lookup. Sign the amount, PRN, merchant code and both remarks in order. Verify the merchant, PRN, trace and amount server-side, using transaction lookup when QR status lacks the amount. For NEPALPAY Static QR use initiation type 11, omitting the amount from the token and request. Reconcile each settled payment separately using the merchant report. A reusable QR trace cannot identify an individual order.
 

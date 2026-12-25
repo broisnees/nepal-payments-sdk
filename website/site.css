@@ -228,7 +228,7 @@ html.home[data-theme="dark"] {
 #gateways {position:relative}
 .compare {position:absolute;right:32px;top:62px;display:flex;gap:8px;align-items:center;color:var(--dim);font-size:14px}
 .compare:hover {color:var(--blue)}
-.directory {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.directory {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .directory a {display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:14px;padding:20px;background:color-mix(in srgb,var(--soft) 55%,var(--bg));transition:background .2s,border-color .2s}
 .directory img {width:36px;height:36px;object-fit:contain;border-radius:9px}
 .directory strong {font-size:16px;font-weight:550;letter-spacing:-.02em}
@@ -704,6 +704,7 @@ article td a:hover {
   display: inline-flex;
 }
 .wordmark img {
+  max-width: 100%;
   object-fit: contain;
 }
 .wordmark.chip {
@@ -717,7 +718,7 @@ article td a:hover {
 }
 .logos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-top: 32px;
 }
@@ -725,6 +726,7 @@ article td a:hover {
   display: grid;
   place-items: center;
   height: 104px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: color-mix(in srgb, var(--soft) 55%, var(--bg));

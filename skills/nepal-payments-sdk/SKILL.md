@@ -1,6 +1,6 @@
 ---
 name: nepal-payments-sdk
-description: Add eSewa, Khalti by IME, Fonepay, NEPALPAY QR, connectIPS, NPX, Hamro Pay, CyberSource or GetPay to a Node.js website using Nepal Payments SDK. Use for TypeScript checkout, verification and reconciliation with this package.
+description: Add eSewa, Khalti by IME, Fonepay, NEPALPAY QR, connectIPS, NPX, Hamro Pay or CyberSource to a Node.js website using Nepal Payments SDK. Use for TypeScript checkout, verification and reconciliation with this package.
 ---
 
 Use the application's existing server and database. Install the [versioned package](https://sdk.discerns.app/docs/) using the project's package manager. Check the installed declarations before editing an existing integration.
@@ -11,7 +11,7 @@ Use the application's existing server and database. Install the [versioned packa
 4. On return or bounded polling, load the stored receipt and call payments.verify(receipt). Only paid permits fulfilment. Enforce unique provider transaction IDs and atomically enqueue fulfilment once per order. Reconcile duplicate payments, review and mismatch results. Preserve pending attempts across timeouts.
 5. Mock the configured fetch for tests. Cover forged return parameters, repeated verification, expired attempts and an amount mismatch. Report separately which merchant sandbox calls actually ran. Never initiate a real charge for a test.
 
-Read the [gateway Markdown](https://sdk.discerns.app/llms.txt) for the selected product. NPX requires action.enctype. CyberSource requires billing and signed POST fields as the second verify argument. GetPay requires the bank browser bundle and verify(receipt, { token }). Route GetPay to manual review even if merchant-status returns success.
+Read the [gateway Markdown](https://sdk.discerns.app/llms.txt) for the selected product. NPX requires action.enctype. CyberSource requires billing and signed POST fields as the second verify argument.
 
 For Fonepay Dynamic QR use checkout with provider "fonepay" and flow "dynamic-qr". For NEPALPAY Dynamic QR use provider "nepalpay". Omit returnUrl for both, save the receipt and encode action.text unchanged. For a reusable NEPALPAY counter code, call payments.staticQR({ provider: "nepalpay", billNumber }) once without an amount. Store validationTraceId separately. Reconcile each settled bank credit by amount and unique transaction ID. Never pass a static QR to verify.
 

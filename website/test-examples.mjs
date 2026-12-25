@@ -10,7 +10,7 @@ if (!out) throw Error("Usage: node test-examples.mjs <dir>");
 for (const id of Object.keys(providers)) {
   const dir = join(out, id);
   mkdirSync(dir, { recursive: true });
-  cpSync("examples/store.ts", join(dir, "store.ts"));
+  cpSync(new URL("examples/store.ts", import.meta.url), join(dir, "store.ts"));
   for (const [name, source] of Object.entries(files(id)))
     writeFileSync(join(dir, name), source + "\n");
 }

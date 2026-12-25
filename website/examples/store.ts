@@ -110,12 +110,12 @@ export function recordPayment(attemptId: string, transactionId: string) {
   });
 }
 
-// CyberSource and GetPay need callback data, so a lookup cannot settle them.
+// CyberSource needs callback data, so a lookup cannot settle it.
 export async function openAttempts(): Promise<string[]> {
   const { rows } = await pool.query(
     `SELECT id FROM payment_attempts
      WHERE status = 'open' AND receipt IS NOT NULL
-       AND provider NOT IN ('cybersource', 'getpay')
+       AND provider <> 'cybersource'
        AND created_at BETWEEN now() - interval '24 hours'
                           AND now() - interval '2 minutes'
      ORDER BY created_at LIMIT 50`,
