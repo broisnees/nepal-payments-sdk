@@ -21,3 +21,5 @@ Treat browser data as untrusted. Recheck pending attempts with bounded backoff. 
 - GetPay — use the bank browser bundle and check merchant-status on the server. Require independent merchant confirmation before fulfilment. The public operator key cannot establish ownership.
 
 For Fonepay Dynamic QR, confirm the bank enables QR generation, QR status and transaction lookup. Sign the amount, PRN, merchant code and both remarks in order. Verify the merchant, PRN, trace and amount server-side, using transaction lookup when QR status lacks the amount. For NEPALPAY Static QR use initiation type 11, omitting the amount from the token and request. Reconcile each settled payment separately using the merchant report. A reusable QR trace cannot identify an individual order.
+
+For Fonepay Static QR confirm the thirdPartyStaticQrDownload contract and reference format with the merchant bank first. Reuse the bank-issued QR and reconcile each credit separately. A download reference cannot identify individual payments.

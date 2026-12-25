@@ -14,3 +14,5 @@ Use the application's existing server and database. Install the [versioned packa
 Read the [gateway Markdown](https://sdk.discerns.app/llms.txt) for the selected product. NPX requires action.enctype. CyberSource requires billing and signed POST fields as the second verify argument. GetPay requires the bank browser bundle and verify(receipt, { token }). Route GetPay to manual review even if merchant-status returns success.
 
 For Fonepay Dynamic QR use checkout with provider "fonepay" and flow "dynamic-qr". For NEPALPAY Dynamic QR use provider "nepalpay". Omit returnUrl for both, save the receipt and encode action.text unchanged. For a reusable NEPALPAY counter code, call payments.staticQR({ provider: "nepalpay", billNumber }) once without an amount. Store validationTraceId separately. Reconcile each settled bank credit by amount and unique transaction ID. Never pass a static QR to verify.
+
+Fonepay Static QR is experimental. Confirm merchant access before using payments.staticQR({ provider: "fonepay", prn }) on the server. Encode action.text unchanged. Reconcile each settled credit separately. Never treat a download PRN as payment proof.

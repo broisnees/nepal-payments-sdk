@@ -25,7 +25,7 @@ npm run test:package
 
 This compiles and runs [the checkout example](examples/checkout.ts) in a temporary app. Expect `esewa post 125.50`. No payment request is sent.
 
-To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.6.0.tgz`.
+To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.7.0.tgz`.
 
 ## Create a checkout
 
@@ -53,7 +53,7 @@ Configure the accounts you use once. Pass the gateway name to the same checkout 
 | --- | --- | --- |
 | [eSewa](https://sdk.discerns.app/docs/esewa/) | POST the signed form | 0 |
 | [Khalti](https://sdk.discerns.app/docs/khalti/) | Redirect | 1 |
-| [Fonepay](https://sdk.discerns.app/docs/fonepay/) | Redirect or Dynamic QR | 0 or 1 |
+| [Fonepay](https://sdk.discerns.app/docs/fonepay/) | Redirect, Dynamic QR or Static QR | 0 or 1 |
 | [NEPALPAY QR](https://sdk.discerns.app/docs/nepalpay/) | Dynamic or Static QR | 1 |
 | [connectIPS](https://sdk.discerns.app/docs/connectips/) | POST the signed form | 0 |
 | [CyberSource](https://sdk.discerns.app/docs/cybersource/) | Secure Acceptance sale with Nepal billing | 0 |
@@ -79,6 +79,17 @@ const { receipt, action } = await payments.checkout({
 ```
 
 Encode `action.text` as a QR. Call `payments.verify(receipt)` on the server. If Fonepay omits the requested amount, the SDK needs transaction lookup access to confirm the amount and trace.
+
+For [Fonepay Static QR](https://sdk.discerns.app/docs/fonepay/#fonepay-static-qr), request the reusable merchant code once from your server. This download is experimental. Confirm the endpoint and PRN requirements with your bank and test the merchant identity before displaying the code.
+
+```ts
+const counterQR = await payments.staticQR({
+  provider: "fonepay",
+  prn: "COUNTER-01",
+});
+```
+
+Encode `counterQR.action.text` unchanged. Check each settled credit against the bank report and record its unique transaction ID. The request reference cannot verify individual orders.
 
 For [NEPALPAY Static QR](https://sdk.discerns.app/docs/nepalpay/), generate once per counter and reuse the QR. The buyer enters the amount. Reconcile each bank credit manually before fulfilling an order.
 

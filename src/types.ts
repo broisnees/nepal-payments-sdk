@@ -70,7 +70,13 @@ export type FonepayQRResult = {
   receipt: FonepayReceipt & { flow: "dynamic-qr" };
   action: QR;
 };
-export type StaticQRInput = {
+export type FonepayStaticQRInput = {
+  provider: "fonepay";
+  prn: string;
+  amountPaisa?: never;
+};
+export type StaticQRInput = FonepayStaticQRInput | NepalpayStaticQRInput;
+export type NepalpayStaticQRInput = {
   provider: "nepalpay";
   billNumber: string;
   description?: string;

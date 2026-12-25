@@ -299,3 +299,50 @@ test("NEPALPAY Static QR signs the bill without an amount and provides no order 
   });
   assert.equal(calls.length, 1);
 });
+
+test("Fonepay static QR requests a reusable code without an amount or receipt", async () => {
+  const { payments, calls } = client({
+    qrMessage: "payload",
+    merchantCode: "ABC",
+    username: "private",
+  });
+  const result = await payments.staticQR({
+    provider: "fonepay",
+    prn: "SHOP-1",
+  });
+  assert.deepEqual(result, { action: { type: "qr", text: "payload" } });
+  assert.equal(calls.length, 1);
+  assert.equal(
+    calls[0].url,
+    "https://dev-merchantapi.fonepay.com/api/merchant/merchantDetailsForThirdParty/thirdPartyStaticQrDownload",
+  );
+  assert.equal(calls[0].method, "POST");
+  assert.deepEqual(await calls[0].json(), {
+    prn: "SHOP-1",
+    merchantCode: "ABC",
+    username: "user",
+    password: "password",
+    dataValidation: createHmac("sha512", "test-key")
+      .update("SHOP-1,ABC")
+      .digest("hex"),
+  });
+});
+test("Fonepay static QR rejects invalid input, failed downloads and mismatched identities", async () => {
+  const { payments, calls } = client(
+    { qrMessage: " " },
+    { success: false, qrMessage: "x" },
+    { qrMessage: "x", merchantCode: "other" },
+    { qrMessage: "x", prn: "other" },
+  );
+  const input = { provider: "fonepay", prn: "SHOP-1" } as const;
+  // @ts-expect-error Static QR has no amount.
+  await assert.rejects(payments.staticQR({ ...input, amountPaisa: 1 }), {
+    code: "input",
+  });
+  await assert.rejects(payments.staticQR({ ...input, prn: "a,b" }), {
+    code: "input",
+  });
+  assert.equal(calls.length, 0);
+  for (const code of ["gateway", "gateway", "mismatch", "mismatch"])
+    await assert.rejects(payments.staticQR(input), { code });
+});

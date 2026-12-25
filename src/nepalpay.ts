@@ -2,7 +2,7 @@ import { createPrivateKey, sign } from "node:crypto";
 import type {
   Attempt,
   NepalpayConfig,
-  StaticQRInput,
+  NepalpayStaticQRInput,
   StaticQRResult,
   NepalpayReceipt,
   Mode,
@@ -165,7 +165,7 @@ export function nepalpay(
       },
     };
   }
-  function staticQR({ billNumber, description }: StaticQRInput) {
+  function staticQR({ billNumber, description }: NepalpayStaticQRInput) {
     return generate(billNumber, description ?? billNumber);
   }
   async function verify(receipt: NepalpayReceipt): Promise<Verification> {

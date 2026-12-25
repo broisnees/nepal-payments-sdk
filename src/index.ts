@@ -20,6 +20,9 @@ import type {
   FonepayQRCheckout,
   FonepayQRResult,
   StaticQRInput,
+  FonepayStaticQRInput,
+  StaticQRResult,
+  QR,
   Options,
   Receipt,
   ResultByProvider,
@@ -163,10 +166,19 @@ export function createPayments(options: Options) {
         throw new PaymentError("input", "Unknown provider");
     }
   }
-  async function staticQR(input: StaticQRInput) {
+  function staticQR<T extends StaticQRInput>(
+    input: T,
+  ): Promise<T extends FonepayStaticQRInput ? { action: QR } : StaticQRResult>;
+  async function staticQR(input: StaticQRInput): Promise<{ action: QR }> {
     requireInput(
-      input.provider === "nepalpay" && input.amountPaisa === undefined,
-      "Static QR requires NEPALPAY and no amount",
+      input.amountPaisa === undefined,
+      "Static QR cannot specify an amount",
+    );
+    if (input.provider === "fonepay")
+      return configured(accounts.fonepay).staticQR(input.prn);
+    requireInput(
+      input.provider === "nepalpay",
+      "Unsupported static QR provider",
     );
     return configured(accounts.nepalpay).staticQR(input);
   }

@@ -97,6 +97,53 @@ export function fonepay(config: FonepayConfig, mode: Mode, send: typeof fetch) {
       ? "https://uat-new-merchant-api.fonepay.com"
       : "https://merchantapi.fonepay.com") +
     "/api/merchant/merchantDetailsForThirdParty/";
+  async function staticQR(prn: string) {
+    fieldsValid(merchantCode);
+    requireInput(
+      typeof prn === "string" &&
+        /^[a-zA-Z0-9-]{1,25}$/.test(prn) &&
+        merchantCode.length <= 15,
+      "Invalid Fonepay static QR reference or merchant code",
+    );
+    const host = sandbox
+      ? "https://dev-merchantapi.fonepay.com"
+      : "https://merchantapi.fonepay.com";
+    const result = await jsonPost(
+      send,
+      host +
+        "/api/merchant/merchantDetailsForThirdParty/thirdPartyStaticQrDownload",
+      {},
+      {
+        prn,
+        merchantCode,
+        username,
+        password,
+        dataValidation: sign([prn, merchantCode].join(",")),
+      },
+    );
+    if (
+      result.success === false ||
+      result.errorCode != null ||
+      (result.statusCode !== undefined &&
+        !["200", "201"].includes(String(result.statusCode))) ||
+      (result.status !== undefined &&
+        !["OK", "SUCCESS", "CREATED"].includes(String(result.status))) ||
+      typeof result.qrMessage !== "string" ||
+      !result.qrMessage.trim()
+    ) {
+      throw new PaymentError(
+        "gateway",
+        "Fonepay did not return a usable static QR",
+      );
+    }
+    match(
+      (result.prn === undefined || result.prn === prn) &&
+        (result.merchantCode === undefined ||
+          result.merchantCode === merchantCode),
+    );
+    return { action: { type: "qr" as const, text: result.qrMessage } };
+  }
+
   async function dynamicQR(
     attempt: Attempt,
     description: string,
@@ -226,5 +273,5 @@ export function fonepay(config: FonepayConfig, mode: Mode, send: typeof fetch) {
         return { status: "review" };
     }
   }
-  return { checkout, dynamicQR, verify };
+  return { checkout, dynamicQR, staticQR, verify };
 }
