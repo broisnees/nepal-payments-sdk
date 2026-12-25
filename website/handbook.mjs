@@ -76,7 +76,7 @@ ${await fw("astro-checkout.ts", "src/pages/api/checkout.ts")}
 ${await fw("astro-return.ts", "src/pages/return/[attemptId].ts")}
 <h3>Fastify</h3><p>Fastify has its own request object, so call <code>payments.ts</code> directly.</p>
 ${await fw("fastify.ts", "server.ts")}
-<h3>NestJS</h3><p>Add this controller to your module. The SDK is an ES module, so set <code>"type": "module"</code> in <code>package.json</code> and end local imports with <code>.js</code>.</p>
+<h3>NestJS</h3><p>Add this controller to your module. It works in CommonJS and ES module projects with SDK 0.8.2 or later. In a CommonJS project, remove <code>.ts</code> from the local imports in the shared files. In an ES module project, end every local import with <code>.js</code>.</p>
 ${await fw("nest.ts", "payments.controller.ts")}
 <h3>Elysia</h3>
 ${await fw("elysia.ts", "server.ts")}
