@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPayments } from "../src/index.ts";
+import { createPayments, PaymentError } from "../src/index.ts";
 
 const order = {
   attemptId: "A-1",
@@ -134,6 +134,11 @@ test("non-final and unrecognized responses never become paid", async () => {
   assert.deepEqual(await shop({ status: "NOT_FOUND" }).verify(esewaReceipt), {
     status: "pending",
   });
+  // A buyer stuck on Khalti's OTP page has no transaction yet.
+  const started = { ...completed, status: "Initiated", transaction_id: null };
+  assert.deepEqual(await shop(started).verify(khaltiReceipt), {
+    status: "pending",
+  });
   assert.deepEqual(
     await shop({ ...completed, status: "Expired" }, 400).verify(khaltiReceipt),
     { status: "expired" },
@@ -171,4 +176,50 @@ test("an unsafe redirect is rejected without repeating the charge request", asyn
     { code: "gateway" },
   );
   assert.equal(app.calls.length, 1);
+});
+
+test("gateway errors keep their cause without quoting the response", async () => {
+  async function causeOf(reply: () => Response) {
+    const app = createPayments({
+      mode: "sandbox",
+      khalti,
+      fetch: async () => reply(),
+    });
+    try {
+      await app.verify(khaltiReceipt);
+    } catch (error) {
+      assert.ok(error instanceof PaymentError);
+      assert.equal(error.code, "gateway");
+      assert.equal(error.message, "Could not confirm the gateway response");
+      return error.cause;
+    }
+    assert.fail("Expected a gateway error");
+  }
+  const offline = new TypeError("fetch failed");
+  assert.equal(
+    await causeOf(() => {
+      throw offline;
+    }),
+    offline,
+  );
+  // Hamro Pay ends error responses this way.
+  const cutShort = () =>
+    new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode('{"code": 16}'));
+        c.error(new TypeError("terminated"));
+      },
+    });
+  const redirect = { status: 302, headers: { Location: "https://x.example/private" } };
+  for (const [reply, message] of [
+    [() => new Response("private", redirect), "Gateway sent a redirect (HTTP 302)"],
+    [() => new Response(null), "Gateway sent an empty response (HTTP 200)"],
+    [() => new Response("private"), "Gateway response is not JSON (HTTP 200)"],
+    [() => new Response("<private>", { status: 502 }), "Gateway refused the request (HTTP 502)"],
+    [() => new Response(cutShort(), { status: 401 }), "Gateway refused the request (HTTP 401)"],
+    [() => Response.json(["private"]), "Gateway response is not a JSON object (HTTP 200)"],
+    [() => Response.json({ detail: "private" }, { status: 401 }), "Gateway refused the request (HTTP 401)"],
+    [() => new Response("x".repeat(1048577)), "Gateway response exceeds 1 MiB (HTTP 200)"],
+  ] as const)
+    assert.equal(((await causeOf(reply)) as Error).message, message);
 });

@@ -1,8 +1,8 @@
 import type { Attempt, Verification } from "./types.ts";
 export class PaymentError extends Error {
   readonly code: "input" | "gateway" | "mismatch";
-  constructor(code: PaymentError["code"], message: string) {
-    super(message);
+  constructor(code: PaymentError["code"], message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "PaymentError";
     this.code = code;
   }
@@ -86,11 +86,28 @@ export async function request(
   try {
     const response = await send(url, {
       ...init,
-      redirect: "error",
+      // Workers rejects "error" by default. "manual" never follows a redirect either.
+      redirect: "manual",
       signal: AbortSignal.timeout(15000),
     });
+    const { status } = response;
+    // Causes may reach logs, so they never quote the body or redirect target.
+    const reject = (reason: string): never => {
+      throw Error(`${reason} (HTTP ${status})`);
+    };
+    if (
+      response.type === "opaqueredirect" ||
+      (status >= 300 && status < 400)
+    )
+      reject("Gateway sent a redirect");
+    // Khalti reports a closed payment as a 400, so only that needs its body.
+    // Hamro Pay cuts error bodies short, which would hide the status.
+    if (!response.ok && !(allowClosed && status === 400)) {
+      response.body?.cancel().catch(() => {});
+      reject("Gateway refused the request");
+    }
     const reader = response.body?.getReader();
-    if (!reader) throw Error();
+    if (!reader) return reject("Gateway sent an empty response");
     const chunks: Uint8Array[] = [];
     let size = 0;
     for (;;) {
@@ -99,20 +116,29 @@ export async function request(
       size += chunk.value.byteLength;
       if (size > 1048576) {
         await reader.cancel();
-        throw Error();
+        reject("Gateway response exceeds 1 MiB");
       }
       chunks.push(chunk.value);
     }
-    const data: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    if (!isRecord(data)) throw Error();
+    let data: unknown;
+    try {
+      data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    } catch {
+      reject("Gateway response is not JSON");
+    }
+    if (!isRecord(data)) return reject("Gateway response is not a JSON object");
     const closed =
       allowClosed &&
-      response.status === 400 &&
+      status === 400 &&
       (data.status === "Expired" || data.status === "User canceled");
-    if (!response.ok && !closed) throw Error();
+    if (!response.ok && !closed) reject("Gateway refused the request");
     return data;
-  } catch {
-    throw new PaymentError("gateway", "Could not confirm the gateway response");
+  } catch (cause) {
+    throw new PaymentError(
+      "gateway",
+      "Could not confirm the gateway response",
+      { cause },
+    );
   }
 }
 

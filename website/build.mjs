@@ -282,7 +282,7 @@ const payments = createPayments({
 <h2>staticQR(input)</h2><p>For <a href="/docs/fonepay/#fonepay-static-qr">Fonepay Static QR</a> (experimental), pass <code>provider: "fonepay"</code> and <code>prn</code> without an amount. The promise resolves to <code>{ action }</code>. Reconcile individual bank credits manually.</p><p>Pass <code>provider: "nepalpay"</code>, a <code>billNumber</code> and an optional description of up to 25 characters. Exclude <code>amountPaisa</code>. Returns a promise with <code>{ action, validationTraceId }</code>. Follow the <a href="/docs/nepalpay/">static reconciliation guide</a> for each credit.</p>
 <h2>verify(receipt, callback?)</h2><p>Checks a signed POST for CyberSource and queries the gateway for other flows. Only a paid result includes a transaction ID.</p>
 <dl><dt>paid</dt><dd>Record the transaction and fulfil once.</dd><dt>pending</dt><dd>Check again later.</dd><dt>failed · cancelled · expired</dt><dd>Close the unpaid attempt.</dd><dt>refunded</dt><dd>Reconcile against the original payment.</dd><dt>review</dt><dd>Investigate before taking action.</dd></dl>
-<h2>PaymentError</h2><p>Inspect <code>error.code</code> in your server handler. The code <code>input</code> indicates invalid configuration or arguments, <code>gateway</code> indicates an unavailable or unexpected response, and <code>mismatch</code> indicates conflicting payment evidence. Never fulfil on an error.</p>`,
+<h2>PaymentError</h2><p>Inspect <code>error.code</code> in your server handler. The code <code>input</code> indicates invalid configuration or arguments, <code>gateway</code> indicates an unavailable or unexpected response, and <code>mismatch</code> indicates conflicting payment evidence. When a gateway request fails, <code>error.cause</code> holds the underlying error. See <a href="/docs/errors/#find-the-cause">Errors and recovery</a>. Never fulfil on an error.</p>`,
   ],
 ];
 const url = (slug) => "/docs/" + (slug ? slug + "/" : "");
@@ -330,7 +330,7 @@ markdown.addRule("tables", {
 const groups = {
   "Getting Started": ["", "quick-start", "security"],
   "Core Concepts": ["checkout", "walkthrough", "verify"],
-  "Build it": ["database", "express", "nextjs", "callbacks", "pending"],
+  "Build it": ["database", "express", "nextjs", "workers", "callbacks", "pending"],
   Providers: ["providers", ...gateways.map((g) => g[0])],
 
   Operations: ["attempts", "testing", "errors"],

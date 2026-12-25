@@ -76,6 +76,24 @@ ${await code(file("next/pay-button.tsx"), "components/pay-button.tsx", "tsx")}
 <h2>Before deploying</h2><p>Set <code>APP_ORIGIN</code> to the deployed HTTPS address. Preview deployments have a different address, so a buyer who starts there returns to production unless you change it. Schedule the <a href="/docs/pending/">pending payment check</a> outside the request.</p>`,
     ],
     [
+      "workers",
+      "Cloudflare Workers",
+      `<p>All eight gateways run on Cloudflare Workers with SDK 0.8.1 or later.</p>
+<h2>Turn on Node.js support</h2><p>The SDK uses <code>node:crypto</code> and <code>Buffer</code>, so set <code>nodejs_compat</code> with a compatibility date of 2024-09-23 or later. No other flag is needed.</p>
+${await code(`{
+  "name": "shop",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"]
+}`, "wrangler.json", "json")}
+<h2>Add your credentials</h2><p>Store each credential as a Worker secret.</p>
+${await code("npx wrangler secret put KHALTI_SECRET_KEY", "Terminal", "bash")}
+<h2>Create the client</h2><p>Workers passes secrets in <code>env</code>, so create the client inside the request.</p>
+${await code(file("workers.ts"), "src/payments.ts")}
+<p>Call <code>checkout()</code> and <code>verify()</code> as in the other guides. Save the receipt before returning the action, following <a href="/docs/attempts/">Orders and receipts</a>.</p>
+<h2>If every gateway request fails</h2><p>SDK 0.8.0 and earlier used a fetch option that Workers rejects, so each request ended in <code>Could not confirm the gateway response</code>. Update the package. If you cannot update yet, add the <code>fetch_redirect_error</code> compatibility flag.</p>`,
+    ],
+    [
       "callbacks",
       "Returns and callbacks",
       `<p>What each gateway sends when the buyer comes back, and which part of it to use.</p>

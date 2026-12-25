@@ -9,7 +9,9 @@ Use the application's existing server and database. Install the [versioned packa
 2. Authenticate the order owner, compute integer paisa from stored prices and reserve a unique attempt. Use a 20-character random hex ID and configure allowedReturnOrigins. Use a trusted HTTPS return origin with the attempt ID in the path for browser flows.
 3. Call payments.checkout({ provider, amountPaisa, attemptId, returnUrl }). Persist receipt against the attempt before returning action. Render post with escaped hidden inputs, redirect with the gateway URL, or qr with the image or encoded text.
 4. On return or bounded polling, load the stored receipt and call payments.verify(receipt). Only paid permits fulfilment. Enforce unique provider transaction IDs and atomically enqueue fulfilment once per order. Reconcile duplicate payments, review and mismatch results. Preserve pending attempts across timeouts.
-5. Mock the configured fetch for tests. Cover forged return parameters, repeated verification, expired attempts and an amount mismatch. Report separately which merchant sandbox calls actually ran. Never initiate a real charge for a test.
+5. On a gateway error, log error.cause on the server and never send it to the buyer. Mock the configured fetch for tests. Cover forged return parameters, repeated verification, expired attempts and an amount mismatch. Report separately which merchant sandbox calls actually ran. Never initiate a real charge for a test.
+
+On Cloudflare Workers set nodejs_compat with a compatibility date of 2024-09-23 or later, and use SDK 0.8.1 or later. Earlier versions fail every gateway request there.
 
 Read the [gateway Markdown](https://sdk.discerns.app/llms.txt) for the selected product. NPX requires action.enctype. CyberSource requires billing and signed POST fields as the second verify argument.
 

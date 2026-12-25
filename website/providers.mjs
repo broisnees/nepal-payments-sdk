@@ -182,6 +182,8 @@ export const providers = {
     problems: [
       ["checkout throws `gateway`", "Usually a key from the other environment. Check the mode and the key together."],
       ["Live payments above NPR 200 fail", "New merchants are capped until Khalti finishes KYC."],
+      ["The OTP fails on Khalti's page", "That step runs on Khalti's side, before the SDK is involved again. Call `verify()` with the saved receipt. `Initiated` comes back as `pending`, so no payment is confirmed. Contact Khalti with the `pidx` if it keeps failing."],
+      ["The buyer returns and the order is still `pending`", "Offer a \"Check payment\" button that calls `verify()` with the same receipt. Do not start another checkout to read the status."],
       ["A sandbox payment stays `Pending`", "Start again with a new attempt."],
       ["The link stopped working", "Links expire. The old attempt verifies as `expired`, so reserve a new one."],
     ],

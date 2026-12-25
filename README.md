@@ -14,7 +14,7 @@ npm install nepal-payments-sdk
 
 ## Try it locally
 
-Use Node.js 22.18 or later. To build and test the package from source, run the following commands.
+Use Node.js 22.18 or later, or [Cloudflare Workers](https://sdk.discerns.app/docs/workers/) with the `nodejs_compat` flag. To build and test the package from source, run the following commands.
 
 ```sh
 git clone https://github.com/broisnees/nepal-payments-sdk.git
@@ -25,7 +25,7 @@ npm run test:package
 
 This compiles and runs [the checkout example](examples/checkout.ts) in a temporary app. Expect `esewa post 125.50`. No payment request is sent.
 
-To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.8.0.tgz`.
+To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.8.1.tgz`.
 
 ## Create a checkout
 

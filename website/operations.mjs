@@ -31,6 +31,13 @@ async function checkPayment(payments, receipt) {
 }`,"check-payment.mjs","js")}
 <h2>input</h2><p>Check the provider configuration, origin allowlist, mode and amount. Use integer paisa. For NPR 125.50 pass 12550. Fix invalid input before retrying.</p>
 <h2>gateway</h2><p>The SDK could not establish a usable response. A network timeout, invalid JSON or rejected request may cause this. Each HTTP request has a 15-second timeout and a 1 MiB response limit. A timeout can occur after the provider received the request.</p><p>Retry a status lookup with bounded backoff within your merchant rate limit. After a checkout timeout, search for the original reference in the merchant portal before starting another payment.</p>
+<h2>Find the cause</h2><p>When a request fails, <code>error.cause</code> holds the reason. It is either the runtime's own network or timeout error, or a short description with the HTTP status. The SDK's descriptions never quote the response body or a redirect address. Log the cause on your server and show the buyer your own message.</p>
+${await code(`if (error instanceof PaymentError && error.code === "gateway") {
+  console.error(error.message, error.cause);
+  // Could not confirm the gateway response
+  // Error: Gateway refused the request (HTTP 401)
+}`,"check-payment.mjs","js")}
+<dl><dt>Gateway refused the request</dt><dd>Check the credentials for HTTP 401 or 403. Retry a status lookup later for HTTP 5xx.</dd><dt>Gateway sent a redirect</dt><dd>The SDK never follows redirects. The gateway may have moved or may be under maintenance.</dd><dt>Gateway response is not JSON</dt><dd>Often a maintenance or firewall page.</dd><dt>TimeoutError</dt><dd>No complete answer within 15 seconds. The gateway may still have received the request.</dd></dl><p><code>error.cause</code> needs SDK 0.8.1 or later.</p>
 <h2>mismatch</h2><p>Stop automatic processing. Compare the saved reference, merchant account, mode and amount with the merchant report. Keep the original receipt unchanged. Escalate discrepancies with the attempt ID and time, keeping secrets and raw callback bodies out of logs.</p>
 <h2>Pending or review</h2><p>Pending can resolve on a later lookup. Review needs human attention. If the buyer reports a debit, match a settled credit by reference and amount before releasing goods. Record any extra payment separately. See <a href="/docs/attempts/">orders and receipts</a>.</p>`]
 ];
