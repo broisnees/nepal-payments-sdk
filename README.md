@@ -4,9 +4,17 @@ Accept eSewa and Khalti payments from your Node.js server using your own merchan
 
 This is an early TypeScript implementation with zero runtime dependencies. Local tests use simulated gateway responses. Live payments have not been validated.
 
+## Install
+
+[Quickstart](https://sdk.discerns.app/docs/) · [eSewa](https://sdk.discerns.app/docs/esewa/) · [Khalti](https://sdk.discerns.app/docs/khalti/) · [Verification](https://sdk.discerns.app/docs/verify/) · [API reference](https://sdk.discerns.app/docs/api/)
+
+```sh
+npm install https://sdk.discerns.app/nepal-payments-sdk-0.2.0.tgz
+```
+
 ## Try it locally
 
-Use Node.js 22.18 or later. Build the package from source while the registry release is pending.
+Use Node.js 22.18 or later. To build and test the package from source, run the following commands.
 
 ```sh
 git clone https://github.com/broisnees/nepal-payments-sdk.git
@@ -78,5 +86,9 @@ For production, set `mode: "production"` and supply merchant credentials for eac
 ## Development
 
 Run `npm run typecheck`, `npm test` and `npm run test:package` before submitting changes.
+
+## Website
+
+After installing the SDK development dependencies, run `npm ci --prefix website` and `npm run build --prefix website`. This creates the static documentation and a packaged SDK in `website/dist`. Maintainers with Cloudflare access can deploy with `npm run deploy --prefix website` using Wrangler.
 
 [MIT license](LICENSE)

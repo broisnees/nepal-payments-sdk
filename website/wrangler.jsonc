@@ -1,0 +1,8 @@
+{
+  "name": "nepal-payments-sdk",
+  "account_id": "8886776a39863c14da28dfc1d5cb74c3",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./dist", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "sdk.discerns.app", "custom_domain": true }]
+}
