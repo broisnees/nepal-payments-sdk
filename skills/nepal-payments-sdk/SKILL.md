@@ -1,9 +1,9 @@
 ---
 name: nepal-payments-sdk
-description: Add eSewa, Khalti by IME, Fonepay, NEPALPAY QR, connectIPS, NPX, Hamro Pay or CyberSource to a Node.js website using Nepal Payments SDK. Use for TypeScript checkout, verification and reconciliation with this package.
+description: Add eSewa, Khalti by IME, Fonepay, NEPALPAY QR, connectIPS, NPX, Hamro Pay or CyberSource to any JavaScript or TypeScript server using Nepal Payments SDK. Use for TypeScript checkout, verification and reconciliation with this package.
 ---
 
-Use the application's existing server and database. Install the [versioned package](https://sdk.discerns.app/docs/) using the project's package manager. Check the installed declarations before editing an existing integration.
+Use the application's existing framework, server and database. The SDK runs on Node.js, Bun, Deno and Cloudflare Workers. Follow the [framework examples](https://sdk.discerns.app/docs/frameworks/) for the route code. Install the [versioned package](https://sdk.discerns.app/docs/) using the project's package manager. Check the installed declarations before editing an existing integration.
 
 1. Create one server-only client with createPayments. Choose sandbox for development. Configure only enabled accounts using the merchant's own secrets. See the [gateway guides](https://sdk.discerns.app/docs/checkout/). Only eSewa accepts the sandbox shortcut esewa: true.
 2. Authenticate the order owner, compute integer paisa from stored prices and reserve a unique attempt. Use a 20-character random hex ID and configure allowedReturnOrigins. Use a trusted HTTPS return origin with the attempt ID in the path for browser flows.

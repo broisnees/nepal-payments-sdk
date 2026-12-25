@@ -18,6 +18,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:package
+      - run: npx --yes bun@1 test/runtime-check.ts
+      - run: npx --yes deno@2 run -A test/runtime-check.ts
   docs:
     runs-on: ubuntu-latest
     steps:

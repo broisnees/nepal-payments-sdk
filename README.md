@@ -1,6 +1,6 @@
 # Nepal Payments SDK
 
-Integrate eight Nepali payment options from your Node.js server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
+Integrate eight Nepali payment options from any JavaScript or TypeScript server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
 
 This is an early TypeScript implementation with zero runtime dependencies. Local tests use simulated gateway responses. Live payments have not been validated.
 
@@ -14,7 +14,7 @@ npm install nepal-payments-sdk
 
 ## Try it locally
 
-Use Node.js 22.18 or later, or [Cloudflare Workers](https://sdk.discerns.app/docs/workers/) with the `nodejs_compat` flag. To build and test the package from source, run the following commands.
+It runs on Node.js 22.18 or later, Bun, Deno and [Cloudflare Workers](https://sdk.discerns.app/docs/workers/). See [Any framework](https://sdk.discerns.app/docs/frameworks/) for Next.js, Hono, Express, SvelteKit, Nuxt, Astro and others. To build and test the package from source, run the following commands.
 
 ```sh
 git clone https://github.com/broisnees/nepal-payments-sdk.git
@@ -47,7 +47,7 @@ In a real app, authenticate the buyer and calculate the total from your database
 
 ## Switch providers
 
-Configure the accounts you use once. Pass the gateway name to the same checkout call. For an ID that fits all eight providers, use `randomBytes(10).toString("hex")` from Node crypto.
+Configure the accounts you use once. Pass the gateway name to the same checkout call. For an ID that fits all eight providers, use `crypto.randomUUID().replaceAll("-", "").slice(0, 20)`.
 
 | Provider | Browser action | Checkout requests from your server |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Use your configured server client. For [Fonepay Dynamic QR](https://sdk.discerns
 const { receipt, action } = await payments.checkout({
   provider: "fonepay",
   flow: "dynamic-qr",
-  attemptId: randomBytes(10).toString("hex"),
+  attemptId: crypto.randomUUID().replaceAll("-", "").slice(0, 20),
   amountPaisa: 12550,
 });
 ```

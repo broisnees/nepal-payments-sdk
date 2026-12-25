@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import pg from "pg";
 import type { Provider, Receipt } from "nepal-payments-sdk";
 
@@ -32,7 +31,7 @@ export function reserveAttempt(
       [orderId, userId],
     );
     if (!rows[0]) return null;
-    const id = randomBytes(10).toString("hex");
+    const id = crypto.randomUUID().replaceAll("-", "").slice(0, 20);
     const amountPaisa: number = rows[0].amount_paisa;
     await sql.query(
       `INSERT INTO payment_attempts (id, order_id, provider, amount_paisa)

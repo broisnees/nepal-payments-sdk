@@ -1,4 +1,4 @@
-import { createPayments } from "nepal-payments-sdk";
+import { createPayments, PaymentError } from "nepal-payments-sdk";
 import {
   closeAttempt,
   findReceipt,
@@ -54,4 +54,15 @@ export async function settle(
     await closeAttempt(attemptId, result.status);
   }
   return result.status;
+}
+
+// For return routes. A failed lookup leaves the order pending.
+export async function returnStatus(attemptId: string) {
+  try {
+    return await settle(attemptId);
+  } catch (error) {
+    if (!(error instanceof PaymentError)) throw error;
+    console.error("Unresolved payment", attemptId, error.code, error.cause);
+    return "pending";
+  }
 }

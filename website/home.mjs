@@ -80,14 +80,14 @@ export async function home({ code, install, gatewayIcons, mark }) {
   );
   const links = [
     ["quick-start", "Quick start", "Run a sandbox checkout without an account."],
-    ["express", "Express", "A full server with storage and return handling."],
+    ["frameworks", "Any framework", "Hono, Express, SvelteKit, Nuxt, Astro and more."],
     ["nextjs", "Next.js", "Route handlers and a pay button."],
     ["agents", "Coding agents", "Markdown docs and skills for your agent."],
   ];
   return `<section class="hero">
     <div class="intro">
       <h1>Eight Nepali<br> gateways, one SDK</h1>
-      <p>Take eSewa, Khalti, Fonepay and bank payments from your Node.js server, straight into your own merchant accounts.</p>
+      <p>Take eSewa, Khalti, Fonepay and bank payments from your own server, straight into your own merchant accounts.</p>
       <a class="quick" href="/docs/quick-start/">Get started ${icon("arrow")}</a>
       <div class="terminal">${install}</div>
     </div>

@@ -156,7 +156,7 @@ const sections = [
 <p>Accept payments through eight gateways in Nepal using your own merchant accounts and one TypeScript SDK.</p>
 <p>Start with the <a href="/docs/quick-start/">Quick Start</a> to create your first checkout in the eSewa sandbox. It runs locally without merchant credentials.</p>
 <div class="terminal">${installBlock}</div>
-<h2>Build a full integration</h2><p>Copy a tested <a href="/docs/express/">Express server</a> or <a href="/docs/nextjs/">Next.js project</a>. Both use the same <a href="/docs/database/">database setup</a>, which stops an order from being fulfilled twice.</p><h2>How payments work</h2><p>Your server prepares a checkout and keeps the receipt. Your buyer completes the payment with the gateway. Your server then checks the receipt before fulfilling the order.</p>
+<h2>Build a full integration</h2><p>Follow the tested guide for <a href="/docs/nextjs/">Next.js</a>, <a href="/docs/hono/">Hono</a>, <a href="/docs/express/">Express</a> or <a href="/docs/frameworks/">any other framework</a>. They all use the same <a href="/docs/database/">database setup</a>, which stops an order from being fulfilled twice.</p><h2>How payments work</h2><p>Your server prepares a checkout and keeps the receipt. Your buyer completes the payment with the gateway. Your server then checks the receipt before fulfilling the order.</p>
 <h2>Choose an integration</h2><p>Use the <a href="/docs/checkout/">checkout guide</a> to handle a redirect, form or QR code. Each gateway guide lists the credentials you need, what to send to the browser and how to verify the result.</p>
 <h2>Prepare for production</h2><p>Test the full flow with your merchant account. Follow the <a href="/docs/security/">production checklist</a> to handle duplicate callbacks, failed attempts and payments that require review.</p>
 <h2>Work with an agent</h2><p>Give your coding agent the <a href="/llms.txt">guide index</a> or the <a href="/docs/agents/">integration skills</a> for your project.</p>`,
@@ -170,12 +170,12 @@ const sections = [
 <h2>Install</h2>
 ${await code(install, "Terminal", "bash")}
 <h2>Set up your environment</h2>
-<p>Use Node.js 22.18 or later. For the sandbox, skip the keys below. For production, set these variables in your server environment using the values from eSewa.</p>
+<p>Any server runtime works, including Node.js, Bun and Deno. For the sandbox, skip the keys below. For production, set these variables in your server environment using the values from eSewa.</p>
 ${await code("ESEWA_PRODUCT_CODE=\nESEWA_SECRET_KEY=", ".env", "bash")}
 <div class="warning">${icon("warning")}<div><strong>Warning</strong><p>Keep merchant credentials on your server. Never expose them in browser code, public environment variables or version control.</p></div></div>
 <h2>Create a checkout</h2><p>Save this as <code>checkout.mjs</code>. It prepares a signed form for NPR 125.50 (12550 paisa).</p>
 ${await code(example, "checkout.mjs")}
-<h2>Run it</h2>${await code("node checkout.mjs", "Terminal", "bash")}
+<h2>Run it</h2>${await code("node checkout.mjs", "Terminal", "bash")}<p>With Bun, use <code>bun checkout.mjs</code>. With Deno, use <code>deno run -A checkout.mjs</code>.</p>${""}
 <p>You should see <code>esewa post 125.50</code>. Store the receipt on your server and send the action to the browser.</p>
 <h2>Connect your merchant account</h2><p>After completing your merchant sandbox tests, replace the example client with this server-side configuration. Replace the example origin with your registered domain.</p>
 ${await code(
@@ -199,9 +199,7 @@ ${await code(
     `<p>Start with a server-side order and a configured client. Each gateway returns the next step for your buyer.</p>
 <h2>Choose a provider</h2><p>Configure the merchant accounts you have. Use the provider key shown in the gateway guide. CyberSource also requires billing details.</p>
 ${await code(
-  `import { randomBytes } from "node:crypto";
-
-const attemptId = randomBytes(10).toString("hex");
+  `const attemptId = crypto.randomUUID().replaceAll("-", "").slice(0, 20);
 // Save attemptId and the server-calculated total first.
 const { receipt, action } = await payments.checkout({
   provider: "fonepay",
@@ -217,7 +215,7 @@ return Response.json(action);`,
 )}
 <p>Here <code>payments</code> is your configured client and <code>db</code> is your database. Use a new attempt ID each time. A 20-character hex ID fits all eight providers.</p>
 <h2>Handle the action</h2><dl><dt>post · eSewa, connectIPS, NPX, Hamro Pay and CyberSource</dt><dd>Set form.method to POST, form.action to action.url and form.enctype to action.enctype when supplied. Create hidden inputs with DOM properties for every field. Submit without changing values.</dd><dt>redirect · Khalti and Fonepay</dt><dd>Navigate the buyer to the returned URL.</dd><dt>qr · Fonepay and NEPALPAY</dt><dd>Choose <a href="/docs/fonepay/">Fonepay Dynamic QR</a> with <code>flow: "dynamic-qr"</code> or <a href="/docs/nepalpay/">NEPALPAY Dynamic QR</a> with its default checkout. Encode the returned text or show the supplied image. For a reusable counter code use <a href="/docs/fonepay/#fonepay-static-qr">Fonepay Static QR</a> (experimental) or <a href="/docs/nepalpay/">NEPALPAY Static QR</a> separately.</dd></dl>
-<h2>Open the action in the browser</h2><p>The <a href="/docs/express/#start-payment-from-the-page">pay.js helper</a> covers <code>post</code> and <code>redirect</code> for every gateway that uses them.</p>
+<h2>Open the action in the browser</h2><p>The <a href="/docs/frameworks/#start-payment-from-the-page">pay.js helper</a> covers <code>post</code> and <code>redirect</code> for every gateway that uses them.</p>
 <h2>Show a QR code</h2><p>Encode <code>action.text</code> exactly as received. This example uses the <code>qrcode</code> package from npm.</p>
 ${await code(`import QRCode from "qrcode";
 
@@ -291,7 +289,7 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="dark" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate eight payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${css}"><script src="${js}" defer></script></head><body>
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="dark" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate eight payment gateways from any JavaScript framework. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${css}"><script src="${js}" defer></script></head><body>
  ${header(brand, repo, path !== "/")}
  <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · v${version}</span><a href="/docs/api/">API reference</a><a href="/docs/agents/">Agents</a><a href="${repo}">GitHub ${icon("external")}</a><small>Not affiliated with any payment provider. Names and logos belong to their owners.</small></footer></body></html>`,
   );
@@ -330,7 +328,7 @@ markdown.addRule("tables", {
 const groups = {
   "Getting Started": ["", "quick-start", "security"],
   "Core Concepts": ["checkout", "walkthrough", "verify"],
-  "Build it": ["database", "express", "nextjs", "workers", "callbacks", "pending"],
+  "Build it": ["database", "frameworks", "nextjs", "hono", "express", "workers", "callbacks", "pending"],
   Providers: ["providers", ...gateways.map((g) => g[0])],
 
   Operations: ["attempts", "testing", "errors"],
@@ -397,7 +395,7 @@ writeFileSync(
   "dist/llms.txt",
   "# Nepal Payments SDK v" +
     version +
-    "\n\n> Server-side Node.js checkout in integer NPR paisa. Read security and the chosen gateway before implementing.\n\n## Guides\n" +
+    "\n\n> Server-side checkout in integer NPR paisa for any JavaScript framework. Runs on Node.js, Bun, Deno and Cloudflare Workers. Read security and the chosen gateway before implementing.\n\n## Guides\n" +
     sections
       .map(([slug, title]) => `- [${title}](${site}${url(slug)}index.md)`)
       .join("\n") +
