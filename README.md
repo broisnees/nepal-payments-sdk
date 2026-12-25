@@ -25,7 +25,7 @@ npm run test:package
 
 This compiles and runs [the checkout example](examples/checkout.ts) in a temporary app. Expect `esewa post 125.50`. No payment request is sent.
 
-To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.7.0.tgz`.
+To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.8.0.tgz`.
 
 ## Create a checkout
 

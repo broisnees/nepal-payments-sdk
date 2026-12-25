@@ -7,8 +7,7 @@ export type Provider =
   | "connectips"
   | "hamropay"
   | "npx"
-  | "cybersource"
-  | "getpay";
+  | "cybersource";
 
 export interface EsewaConfig {
   productCode: string;
@@ -51,7 +50,6 @@ export type Options = (
   hamropay?: HamroPayConfig;
   npx?: NPXConfig;
   cybersource?: CyberSourceConfig;
-  getpay?: GetPayConfig;
   allowedReturnOrigins?: readonly string[];
   fetch?: typeof fetch;
 };
@@ -121,8 +119,7 @@ export type Receipt =
   | ConnectReceipt
   | HamroReceipt
   | NPXReceipt
-  | CyberReceipt
-  | GetPayReceipt;
+  | CyberReceipt;
 
 export type Post = {
   type: "post";
@@ -138,7 +135,6 @@ export interface ResultByProvider {
   hamropay: { receipt: HamroReceipt; action: Post };
   npx: { receipt: NPXReceipt; action: Post };
   cybersource: { receipt: CyberReceipt; action: Post };
-  getpay: { receipt: GetPayReceipt; action: GetPayAction };
   esewa: { receipt: EsewaReceipt; action: Post };
   khalti: { receipt: KhaltiReceipt; action: Redirect };
   fonepay: { receipt: FonepayReceipt; action: Redirect };
@@ -190,13 +186,6 @@ export interface Billing {
   address: string;
   city: string;
 }
-export interface GetPayConfig {
-  papInfo: string;
-  oprKey: string;
-  websiteDomain: string;
-  businessName: string;
-  imageUrl: string;
-}
 export type ConnectReceipt = Attempt & {
   provider: "connectips";
   merchantId: number;
@@ -215,16 +204,4 @@ export type NPXReceipt = Attempt & {
 export type CyberReceipt = Attempt & {
   provider: "cybersource";
   profileId: string;
-};
-export type GetPayReceipt = Attempt & { provider: "getpay"; papInfo: string };
-export type GetPayAction = {
-  type: "getpay";
-  options: GetPayConfig & {
-    insKey: string;
-    clientRequestId: string;
-    price: number;
-    currency: "NPR";
-    baseUrl: string;
-    callbackUrl: { successUrl: string; failUrl: string };
-  };
 };

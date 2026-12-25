@@ -1,4 +1,3 @@
-import { getpay } from "./getpay.ts";
 import { cybersource } from "./cybersource.ts";
 import { npx } from "./npx.ts";
 import { hamropay } from "./hamropay.ts";
@@ -59,7 +58,6 @@ export function createPayments(options: Options) {
     return url;
   }
   const accounts = {
-    getpay: options.getpay && getpay(options.getpay, mode, send),
     cybersource: options.cybersource && cybersource(options.cybersource, mode),
     npx: options.npx && npx(options.npx, mode, send),
     hamropay: options.hamropay && hamropay(options.hamropay, mode, send),
@@ -102,8 +100,6 @@ export function createPayments(options: Options) {
       return configured(accounts.nepalpay).checkout(attempt, description);
     const url = callbackUrl(input.returnUrl);
     switch (provider) {
-      case "getpay":
-        return configured(accounts.getpay).checkout(attempt, url);
       case "cybersource":
         return configured(accounts.cybersource).checkout(
           attempt,
@@ -144,8 +140,6 @@ export function createPayments(options: Options) {
     checkIdentity(receipt);
     match(receipt.mode === mode);
     switch (receipt.provider) {
-      case "getpay":
-        return configured(accounts.getpay).verify(receipt, callback);
       case "cybersource":
         return configured(accounts.cybersource).verify(receipt, callback);
       case "npx":

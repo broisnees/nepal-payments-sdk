@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createHash,
   createHmac,
   generateKeyPairSync,
   verify,
@@ -46,13 +45,6 @@ function fixture(...responses: unknown[]) {
       clientSecret: "abcdefg",
     },
     cybersource: { profileId: "P", accessKey: "A", secretKey: "S" },
-    getpay: {
-      papInfo: "P",
-      oprKey: "K",
-      businessName: "Shop",
-      websiteDomain: "https://shop.example",
-      imageUrl: "https://shop.example/logo",
-    },
     fetch: async (url, options) => {
       requests.push(new Request(url, options));
       return Response.json(responses.shift());
@@ -175,25 +167,21 @@ test("CyberSource requires signed sale, amount and transaction fields", async ()
   ])
     await assert.rejects(c.verify(receipt, response), { code: "mismatch" });
 });
-test("GetPay public token cannot establish merchant ownership", async () => {
-  const c = fixture({
-    status: 0,
-    data: { status: "SUCCESS", currency: "NPR", clientId: "T1", amount: 10 },
-  });
-  const { receipt, action } = await c.checkout({
-    ...order,
-    provider: "getpay",
-  });
-  assert.equal(action.options.price, 10);
-  await assert.rejects(c.verify(receipt, { token: "invalid" }));
-  assert.equal(c.requests.length, 0);
-  const token = Buffer.from(
-    JSON.stringify({
-      id: "abc",
-      oprSecret: createHash("sha256").update("Kabc").digest("base64"),
-    }),
-  ).toString("base64");
-  assert.equal((await c.verify(receipt, { token })).status, "review");
+test("reject providers the SDK does not support", async () => {
+  const payments = createPayments({ mode: "sandbox", esewa: true });
+  const attempt = { attemptId: "A1", amountPaisa: 1000 };
+  await assert.rejects(
+    payments.checkout({
+      ...attempt,
+      provider: "getpay",
+      returnUrl: "https://shop.example/return",
+    } as never),
+    { code: "input" },
+  );
+  await assert.rejects(
+    payments.verify({ ...attempt, mode: "sandbox", provider: "getpay" } as never),
+    { code: "input" },
+  );
 });
 test("callback restrictions apply before any outbound requests", async () => {
   const c = fixture();
