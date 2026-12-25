@@ -1,4 +1,4 @@
-import { landscape } from "./ridge.mjs";
+import { gateways, guides } from "./guides.mjs";
 import TurndownService from "turndown";
 import { execFileSync } from "node:child_process";
 import {
@@ -17,7 +17,7 @@ const archive = name + "-" + version + ".tgz";
 const install = "npm install " + name;
 rmSync("dist", { force: true, recursive: true });
 mkdirSync("dist");
-writeFileSync("dist/ridge.svg", landscape());
+copyFileSync("peaks.svg", "dist/peaks.svg");
 writeFileSync(
   "dist/_headers",
   "/docs/*.md\n  Content-Type: text/plain; charset=utf-8\n",
@@ -29,6 +29,10 @@ copyFileSync(
 copyFileSync(
   "releases/nepal-payments-sdk-0.2.0.tgz",
   "dist/nepal-payments-sdk-0.2.0.tgz",
+);
+copyFileSync(
+  "releases/nepal-payments-sdk-0.4.0.tgz",
+  "dist/nepal-payments-sdk-0.4.0.tgz",
 );
 execFileSync(
   "npm",
@@ -89,8 +93,8 @@ const sections = [
     "",
     "Nepal Payments SDK",
     `
-<p>Accept payments with eSewa, Khalti, Fonepay and NEPALPAY QR using one TypeScript SDK.</p>
-<p>Your server calls <code>checkout()</code> to prepare a payment and <code>verify()</code> to confirm it. Each request goes directly to the gateway using your merchant account.</p>
+<p>Integrate nine payment gateways using one TypeScript SDK.</p>
+<p>Your server calls <code>checkout()</code> to prepare a payment and <code>verify()</code> to confirm it. You use your merchant account directly. GetPay requires manual review. CyberSource uses signed notifications.</p>
 <p>The SDK runs on Node.js 22.18 or later and has no runtime dependencies. Your app keeps the credentials, payment records and order history.</p>
 <p>Try the eSewa sandbox example below. It signs a form locally, so you can run it without a merchant account or a real payment.</p>
 <h2>Add it to your app</h2><p>Run this in the folder that contains your backend.</p>
@@ -106,12 +110,12 @@ ${await code(example, "checkout.mjs")}
   [
     "checkout",
     "Checkout",
-    `<p>Change one provider name to use another gateway. The order and verification code stay the same.</p>
-<h2>Choose a provider</h2><p>Configure the merchant accounts you have. Choose <code>esewa</code>, <code>khalti</code>, <code>fonepay</code> or <code>nepalpay</code> on your server.</p>
+    `<p>Start with a server-side order and a configured client. Each gateway returns the next step for your buyer.</p>
+<h2>Choose a provider</h2><p>Configure the merchant accounts you have. Use the provider key shown in the gateway guide. CyberSource also requires billing details.</p>
 ${await code(
   `import { randomBytes } from "node:crypto";
 
-const attemptId = randomBytes(12).toString("hex");
+const attemptId = randomBytes(10).toString("hex");
 // Save attemptId and the server-calculated total first.
 const { receipt, action } = await payments.checkout({
   provider: "fonepay",
@@ -125,8 +129,8 @@ await db.saveReceipt(receipt);
 return Response.json(action);`,
   "route.ts",
 )}
-<p>Here <code>payments</code> is your configured client and <code>db</code> is your database. Use a new attempt ID each time. A 24-character hex string fits all four gateways.</p>
-<h2>Handle the action</h2><dl><dt>post · eSewa</dt><dd>Submit the signed fields as a form.</dd><dt>redirect · Khalti and Fonepay</dt><dd>Navigate the buyer to the returned URL.</dd><dt>qr · NEPALPAY</dt><dd>Show the QR image or encode the supplied text.</dd></dl>
+<p>Here <code>payments</code> is your configured client and <code>db</code> is your database. Use a new attempt ID each time. A 20-character hex ID fits all nine flows.</p>
+<h2>Handle the action</h2><dl><dt>post · eSewa, connectIPS, NPX, Hamro Pay and CyberSource</dt><dd>Set form.method to POST, form.action to action.url and form.enctype to action.enctype when supplied. Create hidden inputs with DOM properties for every field. Submit without changing values.</dd><dt>getpay · GetPay</dt><dd>Pass action.options to the bank browser library. See the <a href="/docs/getpay/">GetPay guide</a>.</dd><dt>redirect · Khalti and Fonepay</dt><dd>Navigate the buyer to the returned URL.</dd><dt>qr · NEPALPAY</dt><dd>Show the QR image or encode the supplied text.</dd></dl>
 <h2>Confirm payment</h2><p>Load the saved receipt and <a href="/docs/verify/">call verify</a>. Never accept a receipt sent by the browser.</p>`,
   ],
   [
@@ -157,7 +161,7 @@ ${await code(
   [
     "khalti",
     "Khalti",
-    `<p>Use a <a href="https://docs.khalti.com/khalti-epayment/">Khalti sandbox account ↗</a>. Set KHALTI_SECRET_KEY in your server environment. Supply the raw key without the authorization prefix.</p>
+    `<p>Khalti and Khalti by IME share this checkout. Use a <a href="https://docs.khalti.com/khalti-epayment/">Khalti sandbox account ↗</a>. Set KHALTI_SECRET_KEY in your server environment. Supply the raw key without the authorization prefix.</p>
 ${await code(khalti, "checkout.ts")}
 <h2>Save before redirecting</h2><p>Replace the example URLs with your own HTTPS URLs. Set the return path to identify the attempt. The description defaults to the attempt ID. Khalti requires a minimum of 1000 paisa. This call creates a session with Khalti.</p>
 ${await code(
@@ -188,7 +192,7 @@ const payments = createPayments({
 });`,
   "payments.ts",
 )}
-<p>Use the merchant panel login issued by your bank. If your bank assigns a specific test endpoint, set <code>sandboxVerificationUrl</code> in trusted server configuration. Never read it from a request.</p>
+<p>Use the merchant panel login issued by your bank. If your bank assigns a test path on dev-merchantapi.fonepay.com, set <code>sandboxVerificationUrl</code> in trusted server configuration. Never read it from a request.</p>
 <h2>Redirect the buyer</h2><p>Use the <a href="/docs/checkout/">checkout example</a> with <code>provider: "fonepay"</code>. Keep the attempt ID between 3 and 25 characters and the HTTPS return URL within 150 characters.</p>
 <h2>Verify the reference</h2><p>Call <code>payments.verify(receipt)</code> on return. The SDK checks the merchant, reference and requested amount. Confirm the verification endpoint with your bank before going live.</p>`,
   ],
@@ -221,10 +225,29 @@ const payments = createPayments({
 <h2>Display a QR code</h2><p>Choose <code>nepalpay</code> in <a href="/docs/checkout/">checkout</a>. A return URL is optional. Keep the attempt ID and description within 25 characters. Save the receipt, including the validation trace ID. Render <code>action.text</code> with a QR library or display <code>action.imageBase64</code> as a PNG when available.</p>
 <h2>Check the report</h2><p>Call <code>verify(receipt)</code> from your backend on a bounded schedule. Only one matching successful debit and confirmed credit can return paid. Deferred credits, refunds and multiple debits require review.</p>`,
   ],
+  ...(await guides(code)),
+  [
+    "security",
+    "Production checklist",
+    `<p>Test with your own merchant account. The SDK test suite uses simulated responses. It cannot certify a bank configuration or guarantee settlement.</p>
+<h2>Protect your routes</h2><p>Authenticate the buyer. Load prices from your database. Use an explicit provider allowlist, a fixed HTTPS origin and server-only credentials. Configure <code>allowedReturnOrigins</code> as an array of trusted origins. If omitted, the SDK checks URL syntax only. Never accept client-supplied credentials, endpoints or fetch implementations.</p>
+<h2>Save the attempt</h2><p>Before calling checkout, reserve a unique attempt ID for the order. Save the provider, mode, account, expected currency and integer amount. Persist the returned receipt before exposing the action. Avoid logging forms, tokens, keys, personal information or full gateway responses.</p>
+<h2>Handle callbacks</h2><p>Limit request sizes and rates, reject repeated fields and use the ID only to locate a stored attempt. Check its provider, mode and ownership. Pass callback fields only for CyberSource and GetPay. Never build a receipt from browser input. Keep cross-site callbacks separate from authenticated state-changing routes.</p>
+<h2>Prevent duplicate fulfilment</h2><p>Lock the order in a transaction. Recheck the stored total and status. Record the verified payment under a unique account, provider and transaction ID. Insert one fulfilment event per order in the same transaction. Repeated events must produce no extra delivery. Flag a second distinct payment for reconciliation.</p>
+<h2>Resolve exceptions</h2><p>Do not retry a timed-out checkout automatically. Query the existing attempt or contact the provider. A mismatch, unknown state, missing signature or review result must stop fulfilment. Web requests time out after 15 seconds and gateway responses over 1 MiB are rejected.</p>
+<h2>Test before launch</h2><p>Run a sandbox purchase, cancellation, failed payment, duplicate callback and wrong-amount test. Confirm your bank’s production URLs and signing requirements. Rotate keys, separate sandbox and production records and reconcile settlements against your provider report.</p>`,
+  ],
+  [
+    "agents",
+    "For AI agents",
+    `<p>Use the Markdown guides as context for your coding agent. Each guide is also available from the page sidebar.</p>
+<h2>Choose a source</h2><p><a href="/llms.txt">Docs index</a> lists individual topics. <a href="/llms-full.txt">Complete Markdown docs</a> includes all examples. The <a href="${repo}/tree/main/skills/nepal-payments-sdk">SDK skill</a> uses this package. The <a href="${repo}/tree/main/skills/nepal-payments-direct">direct skill</a> works with provider APIs.</p>
+<h2>Example instruction</h2><p>Integrate Khalti in my existing checkout. Use the installed SDK types and sandbox mode. Save attempts in the existing database. Use a trusted HTTPS return origin, verify the stored receipt and test duplicate callbacks. Mock requests and list the merchant settings needed to go live.</p>`,
+  ],
   [
     "verify",
     "Verify a payment",
-    `<p>A browser redirect only tells you the buyer returned. Call the gateway from your server with the receipt saved when checkout started.</p>
+    `<p>A browser redirect only tells you the buyer returned. Use the receipt saved when checkout started. For CyberSource pass the signed POST fields as the second argument. GetPay requires a token and manual review.</p>
 ${await code(verify, "return.ts")}
 <p>The database methods above are placeholders for your app. Match the attempt to your order and load the receipt from trusted storage. Ignore the browser’s claims about the amount or status.</p>
 <h2>Fulfil once</h2><p>Record the transaction ID and enqueue fulfilment in one database transaction. Use a unique business order key to prevent a repeated callback or two attempts paying the same order twice.</p>
@@ -233,7 +256,7 @@ ${await code(verify, "return.ts")}
   [
     "api",
     "API reference",
-    `<p>Configure your server once, start a checkout and verify its saved receipt.</p><h2>createPayments(options)</h2><p>Choose <code>sandbox</code> or <code>production</code> explicitly. Configure one or more gateways. An optional fetch function allows testing without network calls.</p>
+    `<p>Configure your server once, start a checkout and verify its saved receipt.</p><h2>createPayments(options)</h2><p>Choose <code>sandbox</code> or <code>production</code> explicitly. Configure one or more gateways. Use <code>allowedReturnOrigins</code> to restrict callbacks to your own HTTPS origins. An optional fetch function allows testing without network calls.</p>
 ${await code(
   `import { createPayments } from "nepal-payments-sdk";
 
@@ -251,8 +274,8 @@ const payments = createPayments({
   "payments.ts",
 )}
 <h2>checkout(input)</h2><p>Provide a gateway, a unique attempt ID containing letters, digits or hyphens, a positive integer amount in paisa and an absolute HTTPS return URL for browser flows. The description defaults to the attempt ID. eSewa accepts a separate failure URL.</p>
-<p>The promise resolves to <code>{ receipt, action }</code>. Persist the receipt server-side. The browser action is either <code>post</code> with URL and form fields, <code>redirect</code> with a URL or <code>qr</code> with QR data.</p>
-<h2>verify(receipt)</h2><p>Returns a status after a direct gateway lookup. Only a paid result includes a transaction ID.</p>
+<p>The promise resolves to <code>{ receipt, action }</code>. Persist the receipt server-side. The browser action is either <code>post</code> with URL and form fields, <code>redirect</code> with a URL, <code>qr</code> with QR data or <code>getpay</code> with public browser options.</p>
+<h2>verify(receipt, callback?)</h2><p>Checks a signed POST for CyberSource and queries the gateway for other flows. GetPay needs <code>{ token }</code> and cannot automatically confirm merchant ownership. Only a paid result includes a transaction ID.</p>
 <dl><dt>paid</dt><dd>Record the transaction and fulfil once.</dd><dt>pending</dt><dd>Check again later.</dd><dt>failed · cancelled · expired</dt><dd>Close the unpaid attempt.</dd><dt>refunded</dt><dd>Reconcile against the original payment.</dd><dt>review</dt><dd>Investigate before taking action.</dd></dl>
 <h2>PaymentError</h2><p>Inspect <code>error.code</code> in your server handler. The code <code>input</code> indicates invalid configuration or arguments, <code>gateway</code> indicates an unavailable or unexpected response, and <code>mismatch</code> indicates conflicting payment evidence. Never fulfil on an error.</p>`,
   ],
@@ -263,7 +286,7 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="dark" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate eSewa, Khalti, Fonepay and NEPALPAY QR with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script></head><body>
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script></head><body>
  ${
    path === "/"
      ? `<header><nav class="wrap"><a class="brand" href="/"><img src="/mark.svg" width="30" height="30" alt="">Nepal Payments</a><a href="/docs/">Docs</a><a class="wide" href="/docs/api/">API reference</a><a class="wide" href="${repo}">GitHub ↗</a><button id="theme" aria-label="Toggle color theme">☼</button></nav></header>`
@@ -286,8 +309,8 @@ markdown.addRule("commands", {
 });
 const groups = {
   Start: ["", "checkout"],
-  Gateways: ["esewa", "khalti", "fonepay", "nepalpay"],
-  Reference: ["verify", "api"],
+  Gateways: gateways.map((g) => g[0]),
+  Reference: ["verify", "api", "security", "agents"],
 };
 for (const [i, [slug, title, body]] of sections.entries()) {
   const next = sections[(i + 1) % sections.length];
@@ -322,59 +345,40 @@ for (const [i, [slug, title, body]] of sections.entries()) {
     markdown.turndown("<h1>" + title + "</h1>" + body) + "\n",
   );
 }
-const gateways = [
-  ["esewa", "eSewa", "POST form"],
-  ["khalti", "Khalti", "redirect"],
-  ["fonepay", "Fonepay", "redirect"],
-  ["nepalpay", "NEPALPAY QR", "QR code"],
-];
-const demos = await Promise.all(
-  gateways.map(async ([id, label, action], i) => {
-    const sample = `import { randomBytes } from "node:crypto";
-
-const { receipt, action } = await payments.checkout({
-  provider: "${id}",
-  attemptId: randomBytes(12).toString("hex"),
-  amountPaisa: 12550, // NPR 125.50${id === "nepalpay" ? "" : '\n  returnUrl: "https://shop.example/return",'}
-});`;
-    return `<div class="panel" id="panel${i}" ${i ? "hidden" : ""}>
-${await code(sample, "checkout.ts")}
-<div class="result"><span>Returns a ${action}</span><a href="/docs/${id}/">${label} setup ↗</a></div></div>`;
-  }),
+const site = "https://sdk.discerns.app";
+writeFileSync(
+  "dist/llms.txt",
+  "# Nepal Payments SDK v" +
+    version +
+    "\n\n> Server-side Node.js checkout in integer NPR paisa. Read security and the chosen gateway before implementing. GetPay requires manual review.\n\n## Guides\n" +
+    sections
+      .map(([slug, title]) => `- [${title}](${site}${url(slug)}index.md)`)
+      .join("\n") +
+    "\n",
+);
+writeFileSync(
+  "dist/llms-full.txt",
+  sections
+    .map(([slug]) =>
+      readFileSync("dist" + url(slug) + "index.md", "utf8").replaceAll(
+        "](/",
+        "](" + site + "/",
+      ),
+    )
+    .join("\n---\n\n"),
 );
 page(
   "/",
   "TypeScript SDK",
-  `<section class="intro">
-<div class="pitch">
-<a class="release" href="https://www.npmjs.com/package/nepal-payments-sdk"><i></i> TypeScript SDK &nbsp;·&nbsp; v${version}</a>
-<h1>Accept payments<br>in Nepal<span>.</span></h1>
-<p>Connect eSewa, Khalti, Fonepay and NEPALPAY QR with one SDK. Payments go directly through your merchant accounts.</p>
-<div class="actions"><a class="pill" href="/docs/">Get started &nbsp;→</a>
-<div class="code install"><code>${install}</code><button data-copy aria-label="Copy npm install command">Copy</button></div></div>
-</div>
-<section class="editor" aria-label="Checkout examples">
-<div class="tabs">${gateways.map(([, label], i) => `<button aria-pressed="${i === 0}" aria-controls="panel${i}">${label}</button>`).join("")}</div>
-${demos.join("")}</section></section>
-<div class="landscape" aria-hidden="true"></div>
-<section class="steps">${[
-    ["Configure", "Add your merchant credentials on your server.", ""],
-    [
-      "Checkout",
-      "Send the form, redirect or QR code to your buyer.",
-      "checkout/",
-    ],
-    [
-      "Verify",
-      "Check the saved receipt before fulfilling the order.",
-      "verify/",
-    ],
-  ]
-    .map(
-      ([title, detail, slug], i) =>
-        `<a href="/docs/${slug}"><small>0${i + 1}</small><h2>${title} ↗</h2><p>${detail}</p></a>`,
-    )
-    .join("")}</section>`,
+  `<section class="welcome"><div>
+<a class="version" href="https://www.npmjs.com/package/nepal-payments-sdk">TYPESCRIPT SDK &nbsp; / &nbsp; V${version} ↗</a>
+<h1>Payments in Nepal<span>.</span></h1>
+<p>Connect your website to nine payment gateways using your own merchant accounts.</p>
+<div class="start"><a class="pill" href="/docs/">Get started &nbsp; →</a><div class="install code"><code>${install}</code><button aria-label="Copy npm install command" data-copy>Copy</button></div></div>
+</div><div class="stamp" aria-hidden="true"><div><strong>नेपाल</strong><span>✳</span><b>NEPAL &nbsp; / &nbsp; NPR</b></div></div></section>
+<section class="directory"><div class="heading"><h2>Choose a gateway</h2><a href="/docs/agents/">Docs for agents ↗</a></div>
+<div class="providers">${gateways.map(([id, name, kind, color, letter]) => `<a href="/docs/${id}/"><i style="--ink:${color}">${letter}</i><div><strong>${name}</strong><small>${kind}</small></div><span>→</span></a>`).join("")}</div></section>
+<div class="links"><a href="/docs/checkout/">Checkout guide →</a><a href="/docs/verify/">Verify a payment →</a><a href="/docs/security/">Production checklist →</a></div>`,
 );
 writeFileSync(
   "dist/404.html",

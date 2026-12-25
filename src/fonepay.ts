@@ -36,6 +36,11 @@ export function fonepay(config: FonepayConfig, mode: Mode, send: typeof fetch) {
           "https://dev-merchantapi.fonepay.com/api" + path,
       )
     : "https://merchantapi.fonepay.com/api" + path;
+  if (sandbox)
+    requireInput(
+      new URL(endpoint).hostname === "dev-merchantapi.fonepay.com",
+      "Unexpected Fonepay host",
+    );
   const date = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Kathmandu",
     month: "2-digit",
@@ -56,7 +61,10 @@ export function fonepay(config: FonepayConfig, mode: Mode, send: typeof fetch) {
       "Fonepay reference must be 3–25 characters",
     );
     requireInput(
-      url.length <= 150 && description.length <= 160,
+      !url.includes(",") &&
+        !description.includes(",") &&
+        url.length <= 150 &&
+        description.length <= 160,
       "Fonepay URL or description too long",
     );
     const fields = {
@@ -102,7 +110,10 @@ export function fonepay(config: FonepayConfig, mode: Mode, send: typeof fetch) {
     match(
       result.prn === receipt.attemptId && result.merchantCode === merchantCode,
     );
-    switch (String(result.paymentStatus).toLowerCase()) {
+    switch (
+      typeof result.paymentStatus === "string" &&
+      result.paymentStatus.toLowerCase()
+    ) {
       case "success":
         match(matchesRupees(result.requestedAmount, receipt.amountPaisa));
         return paid(result.fonepayTraceId);

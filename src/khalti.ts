@@ -64,7 +64,11 @@ export function khalti(config: KhaltiConfig, mode: Mode, send: typeof fetch) {
     const destination = new URL(payment_url);
     if (
       destination.protocol !== "https:" ||
-      !destination.hostname.endsWith(".khalti.com") ||
+      destination.origin !==
+        (sandbox ? "https://test-pay.khalti.com" : "https://pay.khalti.com") ||
+      destination.username ||
+      destination.password ||
+      destination.searchParams.getAll("pidx").length !== 1 ||
       destination.searchParams.get("pidx") !== pidx
     ) {
       throw new PaymentError(
@@ -86,7 +90,7 @@ export function khalti(config: KhaltiConfig, mode: Mode, send: typeof fetch) {
     match(result.pidx === pidx);
     switch (result.status) {
       case "Completed":
-        match(result.total_amount === amountPaisa && result.refunded !== true);
+        match(result.total_amount === amountPaisa && result.refunded === false);
         return paid(result.transaction_id);
       case "Initiated":
       case "Pending":

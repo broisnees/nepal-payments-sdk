@@ -32,7 +32,9 @@ export function esewa(
     "Missing eSewa credentials",
   );
   requireInput(
-    sandbox || esewa.productCode !== "EPAYTEST",
+    sandbox ||
+      (esewa.productCode !== "EPAYTEST" &&
+        esewa.secretKey !== "8gBm/:&EnhH.1/q"),
     "Test credentials require sandbox mode",
   );
 

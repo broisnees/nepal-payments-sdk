@@ -1,6 +1,6 @@
 # Nepal Payments SDK
 
-Accept eSewa, Khalti, Fonepay and NEPALPAY QR payments from your Node.js server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
+Integrate nine Nepali payment options from your Node.js server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
 
 This is an early TypeScript implementation with zero runtime dependencies. Local tests use simulated gateway responses. Live payments have not been validated.
 
@@ -25,7 +25,7 @@ npm run test:package
 
 This compiles and runs [the checkout example](examples/checkout.ts) in a temporary app. Expect `esewa post 125.50`. No payment request is sent.
 
-To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.4.0.tgz`.
+To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.5.0.tgz`.
 
 ## Create a checkout
 
@@ -47,7 +47,7 @@ In a real app, authenticate the buyer and calculate the total from your database
 
 ## Switch providers
 
-Configure the accounts you use once. Pass the gateway name to the same checkout call. For an ID that fits all four providers, use `randomBytes(12).toString("hex")` from Node crypto.
+Configure the accounts you use once. Pass the gateway name to the same checkout call. For an ID that fits all nine providers, use `randomBytes(10).toString("hex")` from Node crypto.
 
 | Provider | Browser action | Checkout requests from your server |
 | --- | --- | --- |
@@ -55,8 +55,15 @@ Configure the accounts you use once. Pass the gateway name to the same checkout 
 | [Khalti](https://sdk.discerns.app/docs/khalti/) | Redirect | 1 |
 | [Fonepay](https://sdk.discerns.app/docs/fonepay/) | Redirect | 0 |
 | [NEPALPAY QR](https://sdk.discerns.app/docs/nepalpay/) | Display the QR | 1 |
+| [connectIPS](https://sdk.discerns.app/docs/connectips/) | POST the signed form | 0 |
+| [CyberSource](https://sdk.discerns.app/docs/cybersource/) | Secure Acceptance sale with Nepal billing | 0 |
+| [NPX](https://sdk.discerns.app/docs/npx/) | Multipart form | 1 |
+| [Hamro Pay](https://sdk.discerns.app/docs/hamropay/) | Session form | 1 |
+| [GetPay](https://sdk.discerns.app/docs/getpay/) | Operator-hosted browser library | 0 |
 
-Each verification sends one request directly to your gateway. Your app stores the receipt. There is no SDK account, proxy or hosted payment service.
+Khalti by IME uses the Khalti integration. CyberSource requires billing at checkout and signed response fields in `verify(receipt, fields)`. GetPay needs `verify(receipt, { token })` and manual reconciliation. Its public status response cannot establish merchant ownership, so it never returns paid.
+
+Use `allowedReturnOrigins` to restrict callbacks to your server's HTTPS origins. Read the [production checklist](https://sdk.discerns.app/docs/security/) and [agent documentation](https://sdk.discerns.app/llms.txt). Your app stores the receipt. There is no SDK account, proxy or hosted payment service.
 
 ## Use Khalti
 

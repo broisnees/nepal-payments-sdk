@@ -7,7 +7,7 @@ document.getElementById("theme").onclick = () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
   localStorage.setItem("theme", root.dataset.theme);
 };
-const tabs = document.querySelectorAll(".tabs button, .managers button");
+const tabs = document.querySelectorAll(".managers button");
 for (const button of tabs)
   button.onclick = () => {
     for (const tab of tabs) {

@@ -51,6 +51,7 @@ export function nepalpay(
   ];
   requireInput(
     required.every((value) => value?.trim()) &&
+      [acquirerId, merchantId, username].every((v) => !v.includes(",")) &&
       Number.isInteger(merchantCategoryCode),
     "Incomplete NEPALPAY merchant configuration",
   );
@@ -63,7 +64,11 @@ export function nepalpay(
     "Content-Type": "application/json",
   };
   const key = createPrivateKey(privateKeyPem);
-  requireInput(key.asymmetricKeyType === "rsa", "NEPALPAY needs an RSA key");
+  requireInput(
+    key.asymmetricKeyType === "rsa" &&
+      (key.asymmetricKeyDetails?.modulusLength ?? 0) >= 2048,
+    "NEPALPAY needs an RSA key",
+  );
   const post = (path: string, body: object) =>
     request(send, base + path, {
       method: "POST",
@@ -154,7 +159,10 @@ export function nepalpay(
     });
     if (report.responseCode === "E010") return { status: "pending" };
     const rows: unknown = report.responseBody;
-    if (String(report.responseCode) !== "200" || !Array.isArray(rows))
+    if (
+      (report.responseCode !== "200" && report.responseCode !== 200) ||
+      !Array.isArray(rows)
+    )
       throw new PaymentError("gateway", "Invalid NEPALPAY report");
     if (!rows.length) return { status: "pending" };
     // A failed scan can precede a successful one. Multiple debits need reconciliation.

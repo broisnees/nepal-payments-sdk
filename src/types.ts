@@ -1,5 +1,14 @@
 export type Mode = "sandbox" | "production";
-export type Provider = "esewa" | "khalti" | "fonepay" | "nepalpay";
+export type Provider =
+  | "esewa"
+  | "khalti"
+  | "fonepay"
+  | "nepalpay"
+  | "connectips"
+  | "hamropay"
+  | "npx"
+  | "cybersource"
+  | "getpay";
 
 export interface EsewaConfig {
   productCode: string;
@@ -38,6 +47,12 @@ export type Options = (
   khalti?: KhaltiConfig;
   fonepay?: FonepayConfig;
   nepalpay?: NepalpayConfig;
+  connectips?: ConnectIPSConfig;
+  hamropay?: HamroPayConfig;
+  npx?: NPXConfig;
+  cybersource?: CyberSourceConfig;
+  getpay?: GetPayConfig;
+  allowedReturnOrigins?: readonly string[];
   fetch?: typeof fetch;
 };
 
@@ -49,7 +64,12 @@ export interface Order {
 export type Checkout = Order &
   (
     | { provider: "nepalpay"; returnUrl?: string }
-    | { provider: Provider; returnUrl: string; failureUrl?: string }
+    | { provider: "cybersource"; billing: Billing; returnUrl: string }
+    | {
+        provider: Exclude<Provider, "cybersource">;
+        returnUrl: string;
+        failureUrl?: string;
+      }
   );
 
 export interface Attempt {
@@ -73,17 +93,28 @@ export type Receipt =
   | EsewaReceipt
   | KhaltiReceipt
   | FonepayReceipt
-  | NepalpayReceipt;
+  | NepalpayReceipt
+  | ConnectReceipt
+  | HamroReceipt
+  | NPXReceipt
+  | CyberReceipt
+  | GetPayReceipt;
 
 export type Post = {
   type: "post";
   url: string;
+  enctype?: "multipart/form-data";
   fields: Record<string, string>;
 };
 export type Redirect = { type: "redirect"; url: string };
 export type QR = { type: "qr"; text: string; imageBase64?: string };
 
 export interface ResultByProvider {
+  connectips: { receipt: ConnectReceipt; action: Post };
+  hamropay: { receipt: HamroReceipt; action: Post };
+  npx: { receipt: NPXReceipt; action: Post };
+  cybersource: { receipt: CyberReceipt; action: Post };
+  getpay: { receipt: GetPayReceipt; action: GetPayAction };
   esewa: { receipt: EsewaReceipt; action: Post };
   khalti: { receipt: KhaltiReceipt; action: Redirect };
   fonepay: { receipt: FonepayReceipt; action: Redirect };
@@ -101,3 +132,75 @@ export type Verification =
         | "refunded"
         | "review";
     };
+
+export interface ConnectIPSConfig {
+  merchantId: number;
+  appId: string;
+  appName: string;
+  password: string;
+  privateKeyPem: string;
+}
+export interface HamroPayConfig {
+  merchantId: string;
+  clientId: string;
+  apiKey: string;
+  clientSecret: string;
+  gatewayUrl?: string;
+}
+export interface NPXConfig {
+  merchantId: string;
+  merchantName: string;
+  username: string;
+  password: string;
+  secretKey: string;
+}
+export interface CyberSourceConfig {
+  profileId: string;
+  accessKey: string;
+  secretKey: string;
+}
+export interface Billing {
+  firstName: string;
+  lastName: string;
+  email: string;
+  address: string;
+  city: string;
+}
+export interface GetPayConfig {
+  papInfo: string;
+  oprKey: string;
+  websiteDomain: string;
+  businessName: string;
+  imageUrl: string;
+}
+export type ConnectReceipt = Attempt & {
+  provider: "connectips";
+  merchantId: number;
+  appId: string;
+};
+export type HamroReceipt = Attempt & {
+  provider: "hamropay";
+  merchantId: string;
+  sessionId: string;
+};
+export type NPXReceipt = Attempt & {
+  provider: "npx";
+  merchantId: string;
+  processId: string;
+};
+export type CyberReceipt = Attempt & {
+  provider: "cybersource";
+  profileId: string;
+};
+export type GetPayReceipt = Attempt & { provider: "getpay"; papInfo: string };
+export type GetPayAction = {
+  type: "getpay";
+  options: GetPayConfig & {
+    insKey: string;
+    clientRequestId: string;
+    price: number;
+    currency: "NPR";
+    baseUrl: string;
+    callbackUrl: { successUrl: string; failUrl: string };
+  };
+};

@@ -14,7 +14,9 @@ export function requireInput(ok: unknown, message: string): asserts ok {
 
 export function checkIdentity(id: Attempt) {
   requireInput(
-    typeof id.attemptId === "string" && /^[A-Za-z0-9-]+$/.test(id.attemptId),
+    typeof id.attemptId === "string" &&
+      id.attemptId.length <= 128 &&
+      /^[A-Za-z0-9-]+$/.test(id.attemptId),
     "Invalid attemptId",
   );
   requireInput(
@@ -24,8 +26,15 @@ export function checkIdentity(id: Attempt) {
 }
 
 export function secureURL(value: string) {
+  const url = typeof value === "string" && URL.parse(value);
   requireInput(
-    typeof value === "string" && URL.parse(value)?.protocol === "https:",
+    url &&
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.hash &&
+      !/[\\\s\x00-\x1f]/.test(value) &&
+      /^https:\/\//.test(value),
     "Expected an absolute HTTPS URL",
   );
   return value;
@@ -80,7 +89,21 @@ export async function request(
       redirect: "error",
       signal: AbortSignal.timeout(15000),
     });
-    const data: unknown = await response.json();
+    const reader = response.body?.getReader();
+    if (!reader) throw Error();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      size += chunk.value.byteLength;
+      if (size > 1048576) {
+        await reader.cancel();
+        throw Error();
+      }
+      chunks.push(chunk.value);
+    }
+    const data: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (!isRecord(data)) throw Error();
     const closed =
       allowClosed &&
@@ -91,4 +114,25 @@ export async function request(
   } catch {
     throw new PaymentError("gateway", "Could not confirm the gateway response");
   }
+}
+
+export function fieldsValid(...fields: unknown[]) {
+  requireInput(
+    fields.every(
+      (v) => typeof v === "string" && v.trim() && !/[\x00-\x1f,]/.test(v),
+    ),
+    "Missing or invalid merchant or signed field",
+  );
+}
+export function jsonPost(
+  send: typeof fetch,
+  url: string,
+  headers: Record<string, string>,
+  data: object,
+) {
+  return request(send, url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(data),
+  });
 }
