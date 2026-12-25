@@ -25,7 +25,7 @@ export function checkIdentity(id: Attempt) {
 
 export function secureURL(value: string) {
   requireInput(
-    URL.canParse(value) && new URL(value).protocol === "https:",
+    typeof value === "string" && URL.parse(value)?.protocol === "https:",
     "Expected an absolute HTTPS URL",
   );
   return value;

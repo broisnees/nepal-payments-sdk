@@ -49,9 +49,7 @@ export function esewa(
       transaction_uuid: attemptId,
       product_code: productCode,
     };
-    const payload = Object.entries(signed)
-      .map(([key, value]) => key + "=" + value)
-      .join(",");
+    const payload = `total_amount=${total},transaction_uuid=${attemptId},product_code=${productCode}`;
     const fields = {
       ...signed,
       amount: total,
@@ -59,8 +57,8 @@ export function esewa(
       product_service_charge: "0",
       product_delivery_charge: "0",
       success_url: returnUrl,
-      failure_url: secureURL(failureUrl ?? returnUrl),
-      signed_field_names: Object.keys(signed).join(","),
+      failure_url: failureUrl == null ? returnUrl : secureURL(failureUrl),
+      signed_field_names: "total_amount,transaction_uuid,product_code",
       signature: createHmac("sha256", secretKey)
         .update(payload)
         .digest("base64"),

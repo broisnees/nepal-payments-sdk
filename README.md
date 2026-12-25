@@ -9,7 +9,7 @@ This is an early TypeScript implementation with zero runtime dependencies. Local
 [Quickstart](https://sdk.discerns.app/docs/) · [eSewa](https://sdk.discerns.app/docs/esewa/) · [Khalti](https://sdk.discerns.app/docs/khalti/) · [Verification](https://sdk.discerns.app/docs/verify/) · [API reference](https://sdk.discerns.app/docs/api/)
 
 ```sh
-npm install https://sdk.discerns.app/nepal-payments-sdk-0.3.0.tgz
+npm install nepal-payments-sdk
 ```
 
 ## Try it locally
@@ -25,7 +25,7 @@ npm run test:package
 
 This compiles and runs [the checkout example](examples/checkout.ts) in a temporary app. Expect `esewa post 125.50`. No payment request is sent.
 
-To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.3.0.tgz`.
+To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.4.0.tgz`.
 
 ## Create a checkout
 

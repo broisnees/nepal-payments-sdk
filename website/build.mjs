@@ -1,3 +1,4 @@
+import { landscape } from "./ridge.mjs";
 import TurndownService from "turndown";
 import { execFileSync } from "node:child_process";
 import {
@@ -13,12 +14,17 @@ import { codeToHtml } from "shiki";
 const { name, version } = JSON.parse(readFileSync("../package.json", "utf8"));
 const repo = "https://github.com/broisnees/nepal-payments-sdk";
 const archive = name + "-" + version + ".tgz";
-const install = "npm install https://sdk.discerns.app/" + archive;
+const install = "npm install " + name;
 rmSync("dist", { force: true, recursive: true });
 mkdirSync("dist");
+writeFileSync("dist/ridge.svg", landscape());
 writeFileSync(
   "dist/_headers",
   "/docs/*.md\n  Content-Type: text/plain; charset=utf-8\n",
+);
+copyFileSync(
+  "releases/nepal-payments-sdk-0.3.0.tgz",
+  "dist/nepal-payments-sdk-0.3.0.tgz",
 );
 copyFileSync(
   "releases/nepal-payments-sdk-0.2.0.tgz",
@@ -257,9 +263,14 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate eSewa, Khalti, Fonepay and NEPALPAY QR with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script></head><body>
- <div class="wrap top"><a href="/docs/">SDK v${version} ›</a><a href="${repo}">☆ Star on GitHub</a><button id="theme" aria-label="Toggle color theme">☼</button></div>
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="dark" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate eSewa, Khalti, Fonepay and NEPALPAY QR with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script></head><body>
+ ${
+   path === "/"
+     ? `<header><nav class="wrap"><a class="brand" href="/"><img src="/mark.svg" width="30" height="30" alt="">Nepal Payments</a><a href="/docs/">Docs</a><a class="wide" href="/docs/api/">API reference</a><a class="wide" href="${repo}">GitHub ↗</a><button id="theme" aria-label="Toggle color theme">☼</button></nav></header>`
+     : ` <div class="wrap top"><a href="/docs/">SDK v${version} ›</a><a href="${repo}">☆ Star on GitHub</a><button id="theme" aria-label="Toggle color theme">☼</button></div>
  <header><nav class="wrap"><a class="brand" href="/"><img src="/mark.svg" width="28" height="28" alt="">Nepal Payments</a><a class="wide" href="/docs/">Docs</a><a class="wide" href="/docs/checkout/">Checkout</a><a class="wide" href="/docs/verify/">Verification</a><a class="wide" href="/docs/api/">API</a>${path.startsWith("/docs/") ? `<a class="pill" href="/${archive}" download>↓  Download</a>` : '<a class="pill" href="/docs/">Get started</a>'}</nav></header>
+`
+ }
  <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · MIT</span><a href="/docs/api/">API reference</a><a href="${repo}">GitHub ↗</a></footer></body></html>`,
   );
 }
@@ -311,22 +322,59 @@ for (const [i, [slug, title, body]] of sections.entries()) {
     markdown.turndown("<h1>" + title + "</h1>" + body) + "\n",
   );
 }
+const gateways = [
+  ["esewa", "eSewa", "POST form"],
+  ["khalti", "Khalti", "redirect"],
+  ["fonepay", "Fonepay", "redirect"],
+  ["nepalpay", "NEPALPAY QR", "QR code"],
+];
 const demos = await Promise.all(
-  [example, khalti, verify].map(
-    async (
-      source,
-      i,
-    ) => `<div class="panel" id="panel${i}" ${i ? "hidden" : ""}>
-${await code(source, i === 2 ? "return.ts" : "checkout.ts")}
-<div class="preview"><div class="ticket"><small>ILAM TEA HOUSE</small><strong>NPR 125.50</strong><div>Ilam tea <span>× 1</span></div><div>Order <span>#1042</span></div><b>${["Pay with eSewa", "Pay with Khalti", "✓ Payment verified"][i]}</b><small>Example only · No charge</small></div></div></div>`,
-  ),
+  gateways.map(async ([id, label, action], i) => {
+    const sample = `import { randomBytes } from "node:crypto";
+
+const { receipt, action } = await payments.checkout({
+  provider: "${id}",
+  attemptId: randomBytes(12).toString("hex"),
+  amountPaisa: 12550, // NPR 125.50${id === "nepalpay" ? "" : '\n  returnUrl: "https://shop.example/return",'}
+});`;
+    return `<div class="panel" id="panel${i}" ${i ? "hidden" : ""}>
+${await code(sample, "checkout.ts")}
+<div class="result"><span>Returns a ${action}</span><a href="/docs/${id}/">${label} setup ↗</a></div></div>`;
+  }),
 );
 page(
   "/",
   "TypeScript SDK",
-  `<section class="hero"><h1>One TypeScript SDK for payments in Nepal.</h1><p>Accept eSewa, Khalti, Fonepay and NEPALPAY QR payments directly from your server using your own merchant account.</p><div><a class="pill" href="/docs/">Get started →</a><a href="/docs/api/">Read the API docs ›</a></div><small>Open source. Zero runtime dependencies.</small></section>
-<section aria-label="Code examples">${demos.join("")}<div class="tabs">${["eSewa", "Khalti", "Verification"].map((t, i) => `<button aria-pressed="${i === 0}" aria-controls="panel${i}">${t}</button>`).join("")}</div></section>
-<section class="below"><h2>From checkout to confirmation</h2><p>Save the receipt on your server. Send the payment action to the browser. When the buyer returns, verify the receipt directly with the gateway.</p><a href="/docs/verify/">See how verification works →</a></section>`,
+  `<section class="intro">
+<div class="pitch">
+<a class="release" href="https://www.npmjs.com/package/nepal-payments-sdk"><i></i> TypeScript SDK &nbsp;·&nbsp; v${version}</a>
+<h1>Accept payments<br>in Nepal<span>.</span></h1>
+<p>Connect eSewa, Khalti, Fonepay and NEPALPAY QR with one SDK. Payments go directly through your merchant accounts.</p>
+<div class="actions"><a class="pill" href="/docs/">Get started &nbsp;→</a>
+<div class="code install"><code>${install}</code><button data-copy aria-label="Copy npm install command">Copy</button></div></div>
+</div>
+<section class="editor" aria-label="Checkout examples">
+<div class="tabs">${gateways.map(([, label], i) => `<button aria-pressed="${i === 0}" aria-controls="panel${i}">${label}</button>`).join("")}</div>
+${demos.join("")}</section></section>
+<div class="landscape" aria-hidden="true"></div>
+<section class="steps">${[
+    ["Configure", "Add your merchant credentials on your server.", ""],
+    [
+      "Checkout",
+      "Send the form, redirect or QR code to your buyer.",
+      "checkout/",
+    ],
+    [
+      "Verify",
+      "Check the saved receipt before fulfilling the order.",
+      "verify/",
+    ],
+  ]
+    .map(
+      ([title, detail, slug], i) =>
+        `<a href="/docs/${slug}"><small>0${i + 1}</small><h2>${title} ↗</h2><p>${detail}</p></a>`,
+    )
+    .join("")}</section>`,
 );
 writeFileSync(
   "dist/404.html",
