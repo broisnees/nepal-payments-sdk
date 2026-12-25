@@ -91,6 +91,9 @@ nav {
   letter-spacing: -0.04em;
   gap: 10px;
 }
+.brand:hover {
+  text-decoration: none;
+}
 .pill {
   display: inline-flex;
   align-items: center;
