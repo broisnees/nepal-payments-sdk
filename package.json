@@ -1,14 +1,23 @@
 {
   "name": "nepal-payments-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Server-side TypeScript SDK for Nepali payment gateways",
   "license": "MIT",
   "type": "module",
   "repository": "github:broisnees/nepal-payments-sdk",
-  "engines": { "node": ">=22.18" },
-  "files": ["dist"],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "files": [
+    "dist"
+  ],
   "sideEffects": false,
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test 'test/**/*.test.ts'",

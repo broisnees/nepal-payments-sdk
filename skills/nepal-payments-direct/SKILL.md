@@ -1,0 +1,15 @@
+---
+name: nepal-payments-direct
+description: Integrate eSewa, Khalti, Fonepay or NEPALPAY QR directly into a website without the Nepal Payments SDK. Use for native gateway requests, signing and server-side verification in any backend language.
+---
+
+Use the site's existing HTTP and cryptography libraries. Check the merchant's current contract for endpoints, authentication and signing examples. Keep credentials and keys in server configuration. Separate sandbox and live records.
+
+Create an attempt for an authenticated order with the server-calculated total in integer paisa. Store the expected gateway, merchant, amount and unique reference before starting payment. Format NPR with exact decimal arithmetic. Allow only configured return origins.
+
+- [eSewa ePay v2](https://developer.esewa.com.np/pages/Epay) — HMAC-SHA256 the ordered total_amount, transaction_uuid and product_code name=value pairs joined by commas. Base64 the signature and submit the signed form. Query transaction status from the server with the original fields. Require COMPLETE, matching identity and amount, and a reference ID.
+- [Khalti](https://docs.khalti.com/khalti-epayment/) — initiate with the private key and amount in paisa. Persist the returned pidx before redirecting to payment_url. Look up the saved pidx. Require Completed with matching pidx and total_amount, a transaction ID and no refund.
+- Fonepay web — obtain the bank's web checkout and merchant verification specifications. Sign PID, MD, PRN, AMT, CRN, DT, R1, R2, RU in that order using the required HMAC-SHA512 format before URL encoding. Verify through the merchant API using the saved PRN. Check success, merchant, amount and trace ID. Sign the exact request bytes sent.
+- [NEPALPAY QR](https://doc.connectips.com/docs/NepalPAY-QR/Merchant-QR-generation/introduction) — sign the bank-specified dynamic QR payload with the registered private key. Save validationTraceId before displaying the QR. Query the merchant transaction report. Check the matching bill, merchant, amount and currency. Require one settled debit and credit. Reconcile multiple debits, deferred credits and reversals.
+
+Treat browser data as untrusted. Recheck pending attempts with bounded backoff. Reconcile ambiguous initiations before retrying. Commit the provider transaction ID and fulfilment event once per order. Test against provider fixtures, mismatched totals, forged callbacks and concurrent returns before merchant sandbox testing.

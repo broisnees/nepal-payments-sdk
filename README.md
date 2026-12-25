@@ -1,6 +1,6 @@
 # Nepal Payments SDK
 
-Accept eSewa and Khalti payments from your Node.js server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
+Accept eSewa, Khalti, Fonepay and NEPALPAY QR payments from your Node.js server using your own merchant account. Two methods cover the basic flow. `checkout()` prepares the buyer's next step. `verify()` checks the payment directly with the gateway.
 
 This is an early TypeScript implementation with zero runtime dependencies. Local tests use simulated gateway responses. Live payments have not been validated.
 
@@ -9,7 +9,7 @@ This is an early TypeScript implementation with zero runtime dependencies. Local
 [Quickstart](https://sdk.discerns.app/docs/) · [eSewa](https://sdk.discerns.app/docs/esewa/) · [Khalti](https://sdk.discerns.app/docs/khalti/) · [Verification](https://sdk.discerns.app/docs/verify/) · [API reference](https://sdk.discerns.app/docs/api/)
 
 ```sh
-npm install https://sdk.discerns.app/nepal-payments-sdk-0.2.0.tgz
+npm install https://sdk.discerns.app/nepal-payments-sdk-0.3.0.tgz
 ```
 
 ## Try it locally
@@ -25,7 +25,7 @@ npm run test:package
 
 This compiles and runs [the checkout example](examples/checkout.ts) in a temporary app. Expect `esewa post 125.50`. No payment request is sent.
 
-To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.2.0.tgz`.
+To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.3.0.tgz`.
 
 ## Create a checkout
 
@@ -44,6 +44,19 @@ const { receipt, action } = await payments.checkout({
 In a real app, authenticate the buyer and calculate the total from your database. Save a fresh attempt id against the order before checkout. Use a trusted return URL containing the attempt id.
 
 **Save the receipt on your server** before handing the action to the browser. For eSewa, submit a POST form to `action.url` with every entry of `action.fields` as an escaped hidden input. Keep signed values unchanged.
+
+## Switch providers
+
+Configure the accounts you use once. Pass the gateway name to the same checkout call. For an ID that fits all four providers, use `randomBytes(12).toString("hex")` from Node crypto.
+
+| Provider | Browser action | Checkout requests from your server |
+| --- | --- | --- |
+| [eSewa](https://sdk.discerns.app/docs/esewa/) | POST the signed form | 0 |
+| [Khalti](https://sdk.discerns.app/docs/khalti/) | Redirect | 1 |
+| [Fonepay](https://sdk.discerns.app/docs/fonepay/) | Redirect | 0 |
+| [NEPALPAY QR](https://sdk.discerns.app/docs/nepalpay/) | Display the QR | 1 |
+
+Each verification sends one request directly to your gateway. Your app stores the receipt. There is no SDK account, proxy or hosted payment service.
 
 ## Use Khalti
 
@@ -82,6 +95,10 @@ if (result.status === "paid") {
 Only fulfil a paid order. Record its transaction id and enqueue fulfilment in a single database transaction, with a unique key on the order. Recheck pending attempts if the buyer closes the tab. Investigate review results and mismatches. Treat a checkout timeout as unresolved and avoid automatic retries.
 
 For production, set `mode: "production"` and supply merchant credentials for each gateway. Replace `esewa: true` with `esewa: { productCode, secretKey }`. Keep credentials on the server. Consult the [eSewa](https://developer.esewa.com.np/pages/Epay) and [Khalti](https://docs.khalti.com/khalti-epayment/) integration guides before going live.
+
+## Agent skills
+
+Choose the [SDK skill](skills/nepal-payments-sdk/SKILL.md) or the [direct integration skill](skills/nepal-payments-direct/SKILL.md) for sites using provider APIs without the package.
 
 ## Development
 
