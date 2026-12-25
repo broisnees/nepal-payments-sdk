@@ -5,6 +5,7 @@ import TurndownService from "turndown";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   copyFileSync,
   mkdirSync,
   readFileSync,
@@ -20,6 +21,10 @@ const archive = name + "-" + version + ".tgz";
 const install = "npm install " + name;
 rmSync("dist", { force: true, recursive: true });
 mkdirSync("dist");
+copyFileSync(
+  "node_modules/@hugeicons/core-free-icons/LICENSE.md",
+  "dist/hugeicons-license.txt",
+);
 cpSync("gateways", "dist/gateways", { recursive: true });
 
 const icons = {};
@@ -34,35 +39,51 @@ for (const color of ["black", "white"]) {
 }
 copyFileSync("logos/nepal-payments-black.svg", "dist/mark.svg");
 const brand = `<a class="brand" href="/"><img class="light-logo" src="${icons.black}" width="32" height="32" alt=""><img class="dark-logo" src="${icons.white}" width="32" height="32" alt="">Nepal Payments</a>`;
-const cssVersion = createHash("sha256")
-  .update(readFileSync("site.css"))
-  .digest("hex")
-  .slice(0, 12);
-const jsVersion = createHash("sha256")
-  .update(readFileSync("site.js"))
-  .digest("hex")
-  .slice(0, 12);
+mkdirSync("dist/assets");
+function asset(name, content) {
+  const hash = createHash("sha256").update(content).digest("hex").slice(0, 12);
+  const path = "/assets/" + hash + "-" + name;
+  writeFileSync("dist" + path, content);
+  return path;
+}
+const font = asset(
+  "inter.woff2",
+  readFileSync(
+    "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  ),
+);
+const css = asset(
+  "site.css",
+  readFileSync("site.css", "utf8").replace("/inter.woff2", font),
+);
+const js = asset("site.js", readFileSync("site.js"));
+const gatewayIcons = Object.fromEntries(
+  gateways.map(([id]) => {
+    const name = id + (id === "esewa" ? ".svg" : ".png");
+    return [id, asset(name, readFileSync("gateways/" + name))];
+  }),
+);
 writeFileSync(
   "dist/_headers",
-  "/docs/*.md\n  Content-Type: text/plain; charset=utf-8\n",
+  `/docs/*.md
+  Content-Type: text/plain; charset=utf-8
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/logos/*.svg
+  Cache-Control: public, max-age=31536000, immutable
+/search.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+`,
 );
-copyFileSync(
-  "releases/nepal-payments-sdk-0.3.0.tgz",
-  "dist/nepal-payments-sdk-0.3.0.tgz",
-);
-copyFileSync(
-  "releases/nepal-payments-sdk-0.2.0.tgz",
-  "dist/nepal-payments-sdk-0.2.0.tgz",
-);
-copyFileSync(
-  "releases/nepal-payments-sdk-0.4.0.tgz",
-  "dist/nepal-payments-sdk-0.4.0.tgz",
-);
-execFileSync(
-  "npm",
-  ["pack", "--silent", "--pack-destination", resolve("dist")],
-  { cwd: "..", stdio: "inherit" },
-);
+// Keep published tarballs byte-identical when editing the README.
+cpSync("releases", "dist", { recursive: true });
+if (!existsSync("dist/" + archive)) {
+  execFileSync(
+    "npm",
+    ["pack", "--silent", "--pack-destination", resolve("dist")],
+    { cwd: "..", stdio: "inherit" },
+  );
+}
 for (const file of ["site.css", "site.js"]) copyFileSync(file, "dist/" + file);
 copyFileSync(
   "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
@@ -84,12 +105,13 @@ const payments = createPayments({
   },
 });
 
+const attemptId = crypto.randomUUID();
 const { receipt, action } = await payments.checkout({
   provider: "khalti",
-  attemptId: crypto.randomUUID(),
+  attemptId,
   amountPaisa: 12550,
   description: "Ilam tea",
-  returnUrl: "https://shop.example/return",
+  returnUrl: "https://shop.example/return/" + attemptId,
 });`;
 const verify = `// Load the receipt saved at checkout.
 const receipt = await db.findReceipt(attemptId);
@@ -110,7 +132,7 @@ const commands = managers.map((m) =>
   m === "npm" ? install : install.replace("npm install", m + " add"),
 );
 const installBlock = `<div class="managers">${managers.map((m, i) => `<button aria-pressed="${i === 0}" aria-controls="cmd-${m}">${m}</button>`).join("")}</div>
-${commands.map((cmd, i) => `<div id="cmd-${managers[i]}" class="code command" ${i ? "hidden" : ""}><code>${cmd}</code><button data-copy aria-label="Copy install command">Copy</button></div>`).join("")}`;
+${commands.map((cmd, i) => `<div id="cmd-${managers[i]}" class="code command" ${i ? "hidden" : ""}><code>${cmd}</code><button data-copy aria-label="Copy install command">${icon("copy")}<span>Copy</span></button></div>`).join("")}`;
 const sections = [
   [
     "",
@@ -129,7 +151,7 @@ const sections = [
     "Quick Start",
     `<p>Install the SDK and prepare your first eSewa checkout in the sandbox.</p>
 <p>This guide uses eSewa. You can run the example locally without a merchant account or a real payment.</p>
-<p>For other gateways, keep the same <code>checkout()</code> and <code>verify()</code> calls. Follow the provider guide for credentials, browser actions and callback fields.</p>
+<p>All gateways use <code>checkout()</code> and <code>verify()</code>. CyberSource and GetPay need extra callback data. Follow the provider guide for credentials, browser actions and callback fields.</p>
 <h2>Install</h2>
 ${await code(install, "Terminal", "bash")}
 <h2>Set up your environment</h2>
@@ -205,12 +227,12 @@ ${await code(
   "js",
 )}
 <h2>On return</h2><p>The optional <code>failureUrl</code> defaults to the return URL. In either case <a href="/docs/verify/">verify the saved receipt</a> before updating the order.</p>
-<h2>Production</h2><p>Set mode to <code>production</code> and replace <code>esewa: true</code> with your merchant’s product code and signing secret. Keep both on the server. See the <a href="https://developer.esewa.com.np/pages/Epay">eSewa documentation ↗</a>.</p>`,
+<h2>Production</h2><p>Set mode to <code>production</code> and replace <code>esewa: true</code> with your merchant’s product code and signing secret. Keep both on the server. Use the <a href="/docs/quick-start/#connect-your-merchant-account">production configuration example</a>.</p>`,
   ],
   [
     "khalti",
     "Khalti",
-    `<p>Khalti and Khalti by IME share this checkout. Use a <a href="https://docs.khalti.com/khalti-epayment/">Khalti sandbox account ↗</a>. Set KHALTI_SECRET_KEY in your server environment. Supply the raw key without the authorization prefix.</p>
+    `<p>Khalti and Khalti by IME share this checkout. Use a Khalti sandbox account. Set <code>KHALTI_SECRET_KEY</code> in your server environment. Supply the raw key without the authorization prefix. See the <a href="https://docs.khalti.com/khalti-epayment/">Khalti ePayment API reference ↗</a>.</p>
 ${await code(khalti, "checkout.ts")}
 <h2>Save before redirecting</h2><p>Replace the example URLs with your own HTTPS URLs. Set the return path to identify the attempt. The description defaults to the attempt ID. Khalti requires a minimum of 1000 paisa. This call creates a session with Khalti.</p>
 ${await code(
@@ -290,7 +312,7 @@ const payments = createPayments({
   [
     "agents",
     "For AI agents",
-    `<p>Use the Markdown guides as context for your coding agent. Each guide is also available from the page sidebar.</p>
+    `<p>Use the Markdown guides as context for your coding agent. Use Copy Markdown or the Open menu at the top of each guide.</p>
 <h2>Choose a source</h2><p><a href="/llms.txt">Docs index</a> lists individual topics. <a href="/llms-full.txt">Complete Markdown docs</a> includes all examples. The <a href="${repo}/tree/main/skills/nepal-payments-sdk">SDK skill</a> uses this package. The <a href="${repo}/tree/main/skills/nepal-payments-direct">direct skill</a> works with provider APIs.</p>
 <h2>Example instruction</h2><p>Integrate Khalti in my existing checkout. Use the installed SDK types and sandbox mode. Save attempts in the existing database. Use a trusted HTTPS return origin, verify the stored receipt and test duplicate callbacks. Mock requests and list the merchant settings needed to go live.</p>`,
   ],
@@ -336,9 +358,9 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="dark" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js?v=${jsVersion}" defer></script></head><body>
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="dark" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${css}"><script src="${js}" defer></script></head><body>
  ${header(brand, repo, path !== "/")}
- <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · v${version}</span><a href="/docs/api/">API reference</a><a href="/docs/agents/">Agents</a><a href="${repo}">GitHub ↗</a></footer></body></html>`,
+ <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · v${version}</span><a href="/docs/api/">API reference</a><a href="/docs/agents/">Agents</a><a href="${repo}">GitHub ${icon("external")}</a></footer></body></html>`,
   );
 }
 const markdown = new TurndownService({
@@ -384,7 +406,7 @@ for (const [i, [slug, title, body]] of sections.entries()) {
     )
     .join("");
   const toc = `<strong>${icon("list")} On this page</strong>${headings.join("")}<div class="resources"><a href="${md}">${icon("file")}View Markdown</a><a href="/llms.txt">${icon("spark")}Agent index</a></div>`;
-  const tools = `<div class="page-tools"><button data-page="${md}">${icon("copy")}<span>Copy Markdown</span></button><details class="open-page"><summary>Open ${icon("down")}</summary><div><a href="${md}">Markdown</a><a href="/llms-full.txt">All guides</a><a href="${repo}">GitHub ↗</a></div></details></div>`;
+  const tools = `<div class="page-tools"><button data-page="${md}">${icon("copy")}<span>Copy Markdown</span></button><details class="open-page"><summary>Open ${icon("down")}</summary><div><a href="${md}">Markdown</a><a href="/llms-full.txt">All guides</a><a href="${repo}">GitHub ${icon("external")}</a></div></details></div>`;
   const content = article
     .replace("</p>", "</p>" + tools)
     .replaceAll(
@@ -398,7 +420,7 @@ for (const [i, [slug, title, body]] of sections.entries()) {
  <details class="mobile"><summary>${icon("menu")} Documentation ${icon("down")}</summary><div>${nav}${toc}</div></details>
  <aside id="docs-nav" class="sidebar" aria-label="Documentation"><div class="side-head">${brand}<button data-collapse aria-label="Collapse sidebar" aria-controls="docs-nav">${icon("panel")}</button></div>
  <button data-search>${icon("search")} Search <kbd>⌘</kbd><kbd>K</kbd></button>${nav}
- <div class="side-foot"><a href="${repo}">GitHub ↗</a><a href="https://www.npmjs.com/package/nepal-payments-sdk">v${version}</a><button aria-label="Use light documentation theme" data-mode="light">${icon("sun")}</button><button aria-label="Use black documentation theme" data-mode="dark">${icon("theme")}</button></div></aside>
+ <div class="side-foot"><a aria-label="GitHub" href="${repo}">${icon("github")}</a><a href="/${archive}" download aria-label="Download SDK version ${version}">v${version} ${icon("download")}</a><button aria-label="Use light documentation theme" data-mode="light">${icon("sun")}</button><button aria-label="Use black documentation theme" data-mode="dark">${icon("theme")}</button></div></aside>
  <button data-expand aria-label="Expand sidebar" aria-controls="docs-nav">${icon("panel")}</button>
  <article><h1>${title}</h1>${content}
  <div class="pager">${adjacent(order[i - 1], "Previous")}${adjacent(order[i + 1], "Next")}</div></article>
@@ -444,7 +466,7 @@ writeFileSync(
     })),
   ),
 );
-page("/", "TypeScript SDK", home(installBlock));
+page("/", "TypeScript SDK", home(installBlock, gatewayIcons));
 writeFileSync(
   "dist/404.html",
   '<!doctype html><title>Page not found</title><a href="/docs/">Return to the SDK quickstart</a>',

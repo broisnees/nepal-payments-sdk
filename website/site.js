@@ -4,8 +4,11 @@ if (document.getElementById("theme")) {
     localStorage.getItem("theme") ||
     root.dataset.theme ||
     (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
-  document.getElementById("theme").onclick = () => {
+  const theme = document.getElementById("theme");
+  theme.ariaPressed = String(root.dataset.theme === "dark");
+  theme.onclick = () => {
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    theme.ariaPressed = String(root.dataset.theme === "dark");
     localStorage.setItem("theme", root.dataset.theme);
   };
 }
@@ -20,19 +23,65 @@ for (const group of document.querySelectorAll(".managers")) {
       }
     };
 }
-for (const button of document.querySelectorAll("[data-copy]"))
+const notice = document.querySelector("[role=status]");
+let hideNotice;
+function announce(message) {
+  clearTimeout(hideNotice);
+  notice.textContent = message;
+  notice.hidden = false;
+  hideNotice = setTimeout(() => (notice.hidden = true), 2200);
+}
+for (const button of document.querySelectorAll("[data-copy], [data-page]")) {
+  const original = button.innerHTML;
+  const code = button.closest(".code")?.querySelector("code");
+  let restore;
   button.onclick = async () => {
-    const original = button.innerHTML;
-    const code = button.closest(".code").querySelector("code");
-    try {
-      await navigator.clipboard.writeText(code.textContent);
-      button.textContent = "Copied";
-    } catch {
-      window.getSelection().selectAllChildren(code);
-      button.textContent = "Selected";
+    if (button.ariaBusy === "true") return;
+    clearTimeout(restore);
+    button.ariaBusy = "true";
+    const label = button.hasAttribute("data-page") ? "Markdown" : "Code";
+    function feedback(state, message) {
+      button.replaceChildren(
+        document.getElementById(state).content.cloneNode(true),
+      );
+      if (!code || button.closest(".command")) {
+        const text = document.createElement("span");
+        text.textContent = message;
+        button.append(text);
+      }
     }
-    setTimeout(() => (button.innerHTML = original), 1600);
+    const pending = setTimeout(() => feedback("loading", "Copying"), 180);
+    try {
+      if (code) await navigator.clipboard.writeText(code.textContent);
+      else {
+        const content = fetch(button.dataset.page, {
+          signal: AbortSignal.timeout(8000),
+        }).then(async (r) => {
+          if (!r.ok) throw Error();
+          return new Blob([await r.text()], { type: "text/plain" });
+        });
+        if (typeof ClipboardItem === "function" && navigator.clipboard?.write) {
+          await navigator.clipboard.write([
+            new ClipboardItem({ "text/plain": content }),
+          ]);
+        } else
+          await navigator.clipboard.writeText(await (await content).text());
+      }
+      feedback("done", "Copied");
+      announce(label + " copied");
+    } catch {
+      button.innerHTML = original;
+      if (code) {
+        window.getSelection()?.selectAllChildren(code);
+        announce("Code selected. Copy it manually.");
+      } else announce("Copy failed. Use Open → Markdown.");
+    } finally {
+      clearTimeout(pending);
+      button.ariaBusy = "false";
+      restore = setTimeout(() => (button.innerHTML = original), 1600);
+    }
   };
+}
 for (const link of document.querySelectorAll(".mobile a")) {
   link.onclick = () => {
     link.closest("details").open = false;
@@ -151,21 +200,4 @@ if (copyPage) {
   const sidebar = active.closest("aside");
   if (active.offsetTop + active.offsetHeight > sidebar.clientHeight - 70)
     sidebar.scrollTop = active.offsetTop - sidebar.clientHeight / 2;
-  const markdown = fetch(copyPage.dataset.page)
-    .then((response) => (response.ok ? response.text() : null))
-    .catch(() => null);
-  copyPage.onclick = async () => {
-    try {
-      const text = await markdown;
-      if (!text) throw Error();
-      await navigator.clipboard.writeText(text);
-      copyPage.querySelector("span").textContent = "Copied";
-      setTimeout(
-        () => (copyPage.querySelector("span").textContent = "Copy Markdown"),
-        1800,
-      );
-    } catch {
-      location.assign(copyPage.dataset.page);
-    }
-  };
 }

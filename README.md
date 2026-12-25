@@ -101,7 +101,7 @@ if (result.status === "paid") {
 
 Only fulfil a paid order. Record its transaction id and enqueue fulfilment in a single database transaction, with a unique key on the order. Recheck pending attempts if the buyer closes the tab. Investigate review results and mismatches. Treat a checkout timeout as unresolved and avoid automatic retries.
 
-For production, set `mode: "production"` and supply merchant credentials for each gateway. Replace `esewa: true` with `esewa: { productCode, secretKey }`. Keep credentials on the server. Consult the [eSewa](https://developer.esewa.com.np/pages/Epay) and [Khalti](https://docs.khalti.com/khalti-epayment/) integration guides before going live.
+For production, set `mode: "production"` and supply merchant credentials for each gateway. Replace `esewa: true` with `esewa: { productCode, secretKey }`. Keep credentials on the server. Consult the [eSewa](https://sdk.discerns.app/docs/esewa/) and [Khalti](https://docs.khalti.com/khalti-epayment/) integration guides before going live.
 
 ## Agent skills
 

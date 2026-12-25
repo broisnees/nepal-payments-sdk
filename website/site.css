@@ -1025,3 +1025,164 @@ dialog button {
     display: none;
   }
 }
+[data-theme="dark"] #theme .i-theme,
+[data-theme="light"] #theme .i-sun,
+.menu:not([open]) .i-close,
+.menu[open] .i-menu {
+  display: none;
+}
+[data-copy],
+.side-foot a,
+footer a,
+.open-page a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.open-page a {
+  display: flex;
+  justify-content: space-between;
+}
+.side-foot a .i-github {
+  height: 19px;
+  width: 19px;
+}
+.terminal [data-copy] {
+  justify-content: center;
+  min-width: 66px;
+  min-height: 30px;
+  border-radius: 6px;
+  margin-block: -6px;
+}
+.terminal [data-copy]:hover {
+  background: #242424;
+}
+.terminal [data-copy] svg,
+footer a svg {
+  width: 15px;
+  height: 15px;
+}
+.page-tools [data-page] {
+  min-width: 128px;
+  justify-content: center;
+}
+.i-done,
+article .file .i-done,
+.page-tools .i-done {
+  color: #36cf8c;
+}
+[role="status"] {
+  position: fixed;
+  z-index: 8;
+  bottom: 24px;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 90vw;
+  padding: 9px 15px;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 5px 22px #0003;
+  pointer-events: none;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.open-page[open] .i-down {
+  transform: rotate(180deg);
+}
+[data-collapse]:hover,
+[data-expand]:hover,
+.side-foot button:hover {
+  background: var(--soft);
+  border-radius: 6px;
+}
+[data-expand] svg {
+  transform: rotate(180deg);
+}
+dialog button {
+  display: grid;
+  place-items: center;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.68) rotate(-15deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  summary,
+  .quick,
+  .github,
+  .pager a,
+  .docs section a,
+  #gateways a {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      border-color 0.16s,
+      scale 0.13s;
+  }
+  button:active,
+  summary:active,
+  .quick:active,
+  .github:active,
+  .pager a:active {
+    scale: 0.965;
+    transition-duration: 60ms;
+  }
+  .quick svg,
+  .pager svg,
+  .open-page svg,
+  .mobile summary svg,
+  #gateways img {
+    transition: transform 0.18s ease-out;
+  }
+  .quick:hover svg,
+  .next:hover svg {
+    transform: translateX(3px);
+  }
+  .previous:hover svg {
+    translate: -3px;
+  }
+  #gateways a:hover img {
+    transform: scale(1.08);
+  }
+  .i-done,
+  #theme svg,
+  .menu summary svg {
+    animation: pop 0.2s ease-out;
+  }
+  .i-loading {
+    animation: turn 1s linear infinite;
+  }
+  dialog[open],
+  .open-page[open] > div,
+  .menu[open] > div,
+  [role="status"],
+  .mobile[open] > div,
+  .command:not([hidden]) {
+    animation: appear 0.16s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gateways svg {
+    transition: none;
+  }
+}
