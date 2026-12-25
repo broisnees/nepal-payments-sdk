@@ -200,8 +200,8 @@ await db.saveReceipt(receipt);
 return Response.json(action);`,
   "route.ts",
 )}
-<p>Here <code>payments</code> is your configured client and <code>db</code> is your database. Use a new attempt ID each time. A 20-character hex ID fits all nine flows.</p>
-<h2>Handle the action</h2><dl><dt>post · eSewa, connectIPS, NPX, Hamro Pay and CyberSource</dt><dd>Set form.method to POST, form.action to action.url and form.enctype to action.enctype when supplied. Create hidden inputs with DOM properties for every field. Submit without changing values.</dd><dt>getpay · GetPay</dt><dd>Pass action.options to the bank browser library. See the <a href="/docs/getpay/">GetPay guide</a>.</dd><dt>redirect · Khalti and Fonepay</dt><dd>Navigate the buyer to the returned URL.</dd><dt>qr · NEPALPAY</dt><dd>Show the QR image or encode the supplied text.</dd></dl>
+<p>Here <code>payments</code> is your configured client and <code>db</code> is your database. Use a new attempt ID each time. A 20-character hex ID fits all nine providers.</p>
+<h2>Handle the action</h2><dl><dt>post · eSewa, connectIPS, NPX, Hamro Pay and CyberSource</dt><dd>Set form.method to POST, form.action to action.url and form.enctype to action.enctype when supplied. Create hidden inputs with DOM properties for every field. Submit without changing values.</dd><dt>getpay · GetPay</dt><dd>Pass action.options to the bank browser library. See the <a href="/docs/getpay/">GetPay guide</a>.</dd><dt>redirect · Khalti and Fonepay</dt><dd>Navigate the buyer to the returned URL.</dd><dt>qr · Fonepay and NEPALPAY</dt><dd>Choose <a href="/docs/fonepay/">Fonepay Dynamic QR</a> with <code>flow: "dynamic-qr"</code> or <a href="/docs/nepalpay/">NEPALPAY Dynamic QR</a> with its default checkout. Encode the returned text or show the supplied image. For a reusable counter code use <a href="/docs/nepalpay/">NEPALPAY Static QR</a> separately.</dd></dl>
 <h2>Confirm payment</h2><p>Load the saved receipt and <a href="/docs/verify/">call verify</a>. Never accept a receipt sent by the browser.</p>`,
   ],
   [
@@ -247,7 +247,7 @@ return Response.redirect(action.url, 303);`,
   [
     "fonepay",
     "Fonepay",
-    `<p>Prepare a signed web redirect locally and check its status with Fonepay’s merchant API.</p>
+    `<p>Choose a web redirect for browser checkout or a Dynamic QR for a customer to scan with a banking app.</p>
 <h2>Connect your merchant account</h2>
 ${await code(
   `import { createPayments } from "nepal-payments-sdk";
@@ -265,12 +265,31 @@ const payments = createPayments({
 )}
 <p>Use the merchant panel login issued by your bank. If your bank assigns a test path on dev-merchantapi.fonepay.com, set <code>sandboxVerificationUrl</code> in trusted server configuration. Never read it from a request.</p>
 <h2>Redirect the buyer</h2><p>Use the <a href="/docs/checkout/">checkout example</a> with <code>provider: "fonepay"</code>. Keep the attempt ID between 3 and 25 characters and the HTTPS return URL within 150 characters.</p>
-<h2>Verify the reference</h2><p>Call <code>payments.verify(receipt)</code> on return. The SDK checks the merchant, reference and requested amount. Confirm the verification endpoint with your bank before going live.</p>`,
+<h2>Fonepay Dynamic QR</h2>
+<p>Ask your bank to enable Dynamic QR and transaction verification for your merchant account. Keep the credentials on your server. Create a fresh reference for each purchase and calculate the price from the stored order. This example requests NPR 125.50.</p>
+${await code(
+  `import { randomBytes } from "node:crypto";
+
+const { receipt, action } = await payments.checkout({
+  provider: "fonepay",
+  flow: "dynamic-qr",
+  attemptId: randomBytes(10).toString("hex"),
+  amountPaisa: 12550,
+  description: "Tea",
+});
+
+await db.saveReceipt(receipt);
+return Response.json(action);`,
+  "route.ts",
+)}
+<p>Use your own database for <code>db</code>. Keep the reference and description within 25 characters each. Avoid commas in the description. Omit the return URL. Render <code>action.text</code> unchanged with a QR encoder. Only send the action to the screen.</p>
+<h2>Check a QR payment</h2><p>Load the saved receipt on your server and call <a href="/docs/verify/">payments.verify(receipt)</a> at bounded intervals until the payment resolves or your checkout expires. If QR status omits the amount, the SDK requests transaction verification and checks that the trace IDs match. If lookup is unavailable, fails or returns a mismatch, keep the order open for reconciliation. A scan alone proves nothing about settlement.</p>
+<h2>Verify a redirect</h2><p>Call <code>payments.verify(receipt)</code> on return. The SDK checks the merchant, reference and requested amount. Confirm the verification endpoint with your bank before going live.</p>`,
   ],
   [
     "nepalpay",
     "NEPALPAY QR",
-    `<p>Create a dynamic QR code for one order through your bank’s NCHL merchant account.</p>
+    `<p>Choose Dynamic QR for a fixed order total or Static QR for a reusable counter code where the buyer enters the amount.</p>
 <h2>Configure NPI</h2><p>This integration uses Basic authentication and an RSA private key in PEM format. Keep the private key on your server and use the merchant details registered by your bank.</p>
 ${await code(
   `import { createPayments } from "nepal-payments-sdk";
@@ -293,8 +312,31 @@ const payments = createPayments({
 });`,
   "payments.ts",
 )}
-<h2>Display a QR code</h2><p>Choose <code>nepalpay</code> in <a href="/docs/checkout/">checkout</a>. A return URL is optional. Keep the attempt ID and description within 25 characters. Save the receipt, including the validation trace ID. Render <code>action.text</code> with a QR library or display <code>action.imageBase64</code> as a PNG when available.</p>
-<h2>Check the report</h2><p>Call <code>verify(receipt)</code> from your backend on a bounded schedule. Only one matching successful debit and confirmed credit can return paid. Deferred credits, refunds and multiple debits require review.</p>`,
+<h2>NEPALPAY Dynamic QR</h2>
+${await code(
+  `import { randomBytes } from "node:crypto";
+
+const { receipt, action } = await payments.checkout({
+  provider: "nepalpay",
+  attemptId: randomBytes(10).toString("hex"),
+  amountPaisa: 12550,
+});`,
+  "checkout.ts",
+)}
+<p>Choose <code>nepalpay</code> in <a href="/docs/checkout/">checkout</a>. A return URL is optional. Keep the attempt ID and description within 25 characters. Save the receipt, including the validation trace ID. Render <code>action.text</code> with a QR library or display <code>action.imageBase64</code> as a PNG when available.</p>
+<h2>Check the report</h2><p>Call <code>verify(receipt)</code> from your backend on a bounded schedule. Only one matching successful debit and confirmed credit can return paid. Deferred credits, refunds and multiple debits require review.</p>
+<h2>NEPALPAY Static QR</h2>
+<p>Confirm your bank has enabled static generation. Run this once on the server for each counter. Use a stable bill number of 1–25 letters, digits or hyphens. Omit the amount. The SDK requests initiation type 11 and leaves the amount out of the signed token.</p>
+${await code(
+  `const { action, validationTraceId } = await payments.staticQR({
+  provider: "nepalpay",
+  billNumber: "STORE-01",
+  description: "Main counter",
+});`,
+  "counter.ts",
+)}
+<p>Store the trace ID and QR together. Display or print the returned PNG if available, or encode <code>action.text</code> as QR. Test the displayed merchant name with your bank before printing multiple copies.</p>
+<h2>Reconcile each static payment</h2><p>The same code can receive many payments. There is no order receipt to pass to <code>verify()</code>. Confirm each settled credit in your merchant report, match the amount and transaction reference to the order, and record each transaction ID only once. If two payments are ambiguous, keep them under review. Use Dynamic QR for automatic order verification.</p>`,
   ],
   ["walkthrough", "Checkout walkthrough", await walkthrough(code)],
   ...(await guides(code)),
@@ -347,6 +389,8 @@ const payments = createPayments({
 )}
 <h2>checkout(input)</h2><p>Provide a gateway, a unique attempt ID containing letters, digits or hyphens, a positive integer amount in paisa and an absolute HTTPS return URL for browser flows. The description defaults to the attempt ID. eSewa accepts a separate failure URL.</p>
 <p>The promise resolves to <code>{ receipt, action }</code>. Persist the receipt server-side. The browser action is either <code>post</code> with URL and form fields, <code>redirect</code> with a URL, <code>qr</code> with QR data or <code>getpay</code> with public browser options.</p>
+<p>For <a href="/docs/fonepay/">Fonepay Dynamic QR</a>, set <code>flow: "dynamic-qr"</code> and omit the return URL. NEPALPAY checkout always creates a dynamic code.</p>
+<h2>staticQR(input)</h2><p>Pass <code>provider: "nepalpay"</code>, a <code>billNumber</code> and an optional description of up to 25 characters. Exclude <code>amountPaisa</code>. Returns a promise with <code>{ action, validationTraceId }</code>. Follow the <a href="/docs/nepalpay/">static reconciliation guide</a> for each credit.</p>
 <h2>verify(receipt, callback?)</h2><p>Checks a signed POST for CyberSource and queries the gateway for other flows. GetPay needs <code>{ token }</code> and cannot automatically confirm merchant ownership. Only a paid result includes a transaction ID.</p>
 <dl><dt>paid</dt><dd>Record the transaction and fulfil once.</dd><dt>pending</dt><dd>Check again later.</dd><dt>failed · cancelled · expired</dt><dd>Close the unpaid attempt.</dd><dt>refunded</dt><dd>Reconcile against the original payment.</dd><dt>review</dt><dd>Investigate before taking action.</dd></dl>
 <h2>PaymentError</h2><p>Inspect <code>error.code</code> in your server handler. The code <code>input</code> indicates invalid configuration or arguments, <code>gateway</code> indicates an unavailable or unexpected response, and <code>mismatch</code> indicates conflicting payment evidence. Never fulfil on an error.</p>`,

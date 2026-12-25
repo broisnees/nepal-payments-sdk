@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import type {
   Attempt,
   FonepayConfig,
+  FonepayQRResult,
   FonepayReceipt,
   Mode,
   ResultByProvider,
@@ -9,6 +10,9 @@ import type {
 } from "./types.ts";
 import {
   basic,
+  fieldsValid,
+  jsonPost,
+  PaymentError,
   match,
   matchesRupees,
   paid,
@@ -88,8 +92,105 @@ export function fonepay(config: FonepayConfig, mode: Mode, send: typeof fetch) {
     };
   }
 
+  const qrBase =
+    (sandbox
+      ? "https://uat-new-merchant-api.fonepay.com"
+      : "https://merchantapi.fonepay.com") +
+    "/api/merchant/merchantDetailsForThirdParty/";
+  async function dynamicQR(
+    attempt: Attempt,
+    description: string,
+  ): Promise<FonepayQRResult> {
+    const prn = attempt.attemptId;
+    fieldsValid(merchantCode, description);
+    requireInput(
+      prn.length <= 25 && merchantCode.length <= 15 && description.length <= 25,
+      "Invalid Fonepay QR reference, merchant code or description",
+    );
+    const amount = rupees(attempt.amountPaisa);
+    const remarks1 = description,
+      remarks2 = prn;
+    const dataValidation = sign(
+      [amount, prn, merchantCode, remarks1, remarks2].join(","),
+    );
+    const result = await jsonPost(
+      send,
+      qrBase + "thirdPartyDynamicQrDownload",
+      {},
+      {
+        amount,
+        prn,
+        merchantCode,
+        remarks1,
+        remarks2,
+        dataValidation,
+        username,
+        password,
+      },
+    );
+    if (
+      result.success === false ||
+      result.status !== "CREATED" ||
+      (result.statusCode !== 201 && result.statusCode !== "201") ||
+      typeof result.qrMessage !== "string" ||
+      !result.qrMessage.trim()
+    ) {
+      throw new PaymentError("gateway", "Fonepay did not return a usable QR");
+    }
+    match(
+      (result.prn === undefined || result.prn === prn) &&
+        (result.merchantCode === undefined ||
+          result.merchantCode === merchantCode),
+    );
+    return {
+      receipt: {
+        ...attempt,
+        provider: "fonepay",
+        merchantCode,
+        flow: "dynamic-qr",
+      },
+      action: { type: "qr", text: result.qrMessage },
+    };
+  }
+
   async function verify(receipt: FonepayReceipt): Promise<Verification> {
     match(receipt.merchantCode === merchantCode);
+    if (receipt.flow === undefined) return verifyTransaction(receipt);
+    requireInput(receipt.flow === "dynamic-qr", "Unknown Fonepay flow");
+    const prn = receipt.attemptId;
+    const result = await jsonPost(
+      send,
+      qrBase + "thirdPartyDynamicQrGetStatus",
+      {},
+      {
+        prn,
+        merchantCode,
+        username,
+        password,
+        dataValidation: sign([prn, merchantCode].join(",")),
+      },
+    );
+    match(result.prn === prn && result.merchantCode === merchantCode);
+    const status =
+      typeof result.paymentStatus === "string" &&
+      result.paymentStatus.toLowerCase();
+    if (status === "pending" || status === "failed") return { status };
+    if (status !== "success") return { status: "review" };
+    const trace = paid(result.fonepayTraceId);
+    if (result.requestedAmount !== undefined) {
+      match(matchesRupees(result.requestedAmount, receipt.amountPaisa));
+      return trace;
+    }
+    // QR status may omit the amount. Bind the transaction lookup to the same trace.
+    const confirmed = await verifyTransaction(receipt);
+    if (confirmed.status !== "paid" || trace.status !== "paid")
+      return { status: "review" };
+    match(confirmed.transactionId === trace.transactionId);
+    return confirmed;
+  }
+  async function verifyTransaction(
+    receipt: FonepayReceipt,
+  ): Promise<Verification> {
     const body = JSON.stringify({
       prn: receipt.attemptId,
       merchantCode,
@@ -125,5 +226,5 @@ export function fonepay(config: FonepayConfig, mode: Mode, send: typeof fetch) {
         return { status: "review" };
     }
   }
-  return { checkout, verify };
+  return { checkout, dynamicQR, verify };
 }

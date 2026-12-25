@@ -17,6 +17,9 @@ import {
 import type {
   Checkout,
   CheckoutResult,
+  FonepayQRCheckout,
+  FonepayQRResult,
+  StaticQRInput,
   Options,
   Receipt,
   ResultByProvider,
@@ -71,7 +74,11 @@ export function createPayments(options: Options) {
 
   function checkout<T extends Checkout>(
     input: T,
-  ): Promise<ResultByProvider[T["provider"]]>;
+  ): Promise<
+    T extends FonepayQRCheckout
+      ? FonepayQRResult
+      : ResultByProvider[T["provider"]]
+  >;
   async function checkout(input: Checkout): Promise<CheckoutResult> {
     const { provider, attemptId, amountPaisa } = input;
     const attempt = { mode, attemptId, amountPaisa };
@@ -81,6 +88,13 @@ export function createPayments(options: Options) {
       typeof description === "string" && description.trim(),
       "Expected a description",
     );
+    if (input.flow !== undefined) {
+      requireInput(
+        input.provider === "fonepay" && input.flow === "dynamic-qr",
+        "Unknown checkout flow",
+      );
+      return configured(accounts.fonepay).dynamicQR(attempt, description);
+    }
     if (provider === "nepalpay")
       return configured(accounts.nepalpay).checkout(attempt, description);
     const url = callbackUrl(input.returnUrl);
@@ -149,5 +163,12 @@ export function createPayments(options: Options) {
         throw new PaymentError("input", "Unknown provider");
     }
   }
-  return { checkout, verify };
+  async function staticQR(input: StaticQRInput) {
+    requireInput(
+      input.provider === "nepalpay" && input.amountPaisa === undefined,
+      "Static QR requires NEPALPAY and no amount",
+    );
+    return configured(accounts.nepalpay).staticQR(input);
+  }
+  return { checkout, verify, staticQR };
 }

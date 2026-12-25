@@ -61,16 +61,33 @@ export interface Order {
   amountPaisa: number;
   description?: string;
 }
-export type Checkout = Order &
-  (
-    | { provider: "nepalpay"; returnUrl?: string }
-    | { provider: "cybersource"; billing: Billing; returnUrl: string }
-    | {
-        provider: Exclude<Provider, "cybersource">;
-        returnUrl: string;
-        failureUrl?: string;
-      }
-  );
+export type FonepayQRCheckout = Order & {
+  provider: "fonepay";
+  flow: "dynamic-qr";
+  returnUrl?: never;
+};
+export type FonepayQRResult = {
+  receipt: FonepayReceipt & { flow: "dynamic-qr" };
+  action: QR;
+};
+export type StaticQRInput = {
+  provider: "nepalpay";
+  billNumber: string;
+  description?: string;
+  amountPaisa?: never;
+};
+export type StaticQRResult = { action: QR; validationTraceId: string };
+export type Checkout =
+  | FonepayQRCheckout
+  | (Order & { flow?: never } & (
+        | { provider: "nepalpay"; returnUrl?: string }
+        | { provider: "cybersource"; billing: Billing; returnUrl: string }
+        | {
+            provider: Exclude<Provider, "cybersource">;
+            returnUrl: string;
+            failureUrl?: string;
+          }
+      ));
 
 export interface Attempt {
   attemptId: string;
@@ -81,6 +98,7 @@ export type EsewaReceipt = Attempt & { provider: "esewa"; productCode: string };
 export type KhaltiReceipt = Attempt & { provider: "khalti"; pidx: string };
 export type FonepayReceipt = Attempt & {
   provider: "fonepay";
+  flow?: "dynamic-qr";
   merchantCode: string;
 };
 export type NepalpayReceipt = Attempt & {
@@ -120,7 +138,7 @@ export interface ResultByProvider {
   fonepay: { receipt: FonepayReceipt; action: Redirect };
   nepalpay: { receipt: NepalpayReceipt; action: QR };
 }
-export type CheckoutResult = ResultByProvider[Provider];
+export type CheckoutResult = ResultByProvider[Provider] | FonepayQRResult;
 export type Verification =
   | { status: "paid"; transactionId: string }
   | {

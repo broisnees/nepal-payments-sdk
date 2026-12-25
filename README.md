@@ -25,7 +25,7 @@ npm run test:package
 
 This compiles and runs [the checkout example](examples/checkout.ts) in a temporary app. Expect `esewa post 125.50`. No payment request is sent.
 
-To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.5.0.tgz`.
+To use the SDK in your own project, run `npm pack` in this directory. From your app, run `npm install /path/to/nepal-payments-sdk-0.6.0.tgz`.
 
 ## Create a checkout
 
@@ -53,8 +53,8 @@ Configure the accounts you use once. Pass the gateway name to the same checkout 
 | --- | --- | --- |
 | [eSewa](https://sdk.discerns.app/docs/esewa/) | POST the signed form | 0 |
 | [Khalti](https://sdk.discerns.app/docs/khalti/) | Redirect | 1 |
-| [Fonepay](https://sdk.discerns.app/docs/fonepay/) | Redirect | 0 |
-| [NEPALPAY QR](https://sdk.discerns.app/docs/nepalpay/) | Display the QR | 1 |
+| [Fonepay](https://sdk.discerns.app/docs/fonepay/) | Redirect or Dynamic QR | 0 or 1 |
+| [NEPALPAY QR](https://sdk.discerns.app/docs/nepalpay/) | Dynamic or Static QR | 1 |
 | [connectIPS](https://sdk.discerns.app/docs/connectips/) | POST the signed form | 0 |
 | [CyberSource](https://sdk.discerns.app/docs/cybersource/) | Secure Acceptance sale with Nepal billing | 0 |
 | [NPX](https://sdk.discerns.app/docs/npx/) | Multipart form | 1 |
@@ -64,6 +64,31 @@ Configure the accounts you use once. Pass the gateway name to the same checkout 
 Khalti by IME uses the Khalti integration. CyberSource requires billing at checkout and signed response fields in `verify(receipt, fields)`. GetPay needs `verify(receipt, { token })` and manual reconciliation. Its public status response cannot establish merchant ownership, so it never returns paid.
 
 Use `allowedReturnOrigins` to restrict callbacks to your server's HTTPS origins. Read the [production checklist](https://sdk.discerns.app/docs/security/) and [agent documentation](https://sdk.discerns.app/llms.txt). Your app stores the receipt. There is no SDK account, proxy or hosted payment service.
+
+### QR payments
+
+Use your configured server client. For [Fonepay Dynamic QR](https://sdk.discerns.app/docs/fonepay/), reserve a fresh attempt ID and save the receipt before displaying the code. For NEPALPAY Dynamic QR, use `provider: "nepalpay"` and omit `flow`.
+
+```ts
+const { receipt, action } = await payments.checkout({
+  provider: "fonepay",
+  flow: "dynamic-qr",
+  attemptId: randomBytes(10).toString("hex"),
+  amountPaisa: 12550,
+});
+```
+
+Encode `action.text` as a QR. Call `payments.verify(receipt)` on the server. If Fonepay omits the requested amount, the SDK needs transaction lookup access to confirm the amount and trace.
+
+For [NEPALPAY Static QR](https://sdk.discerns.app/docs/nepalpay/), generate once per counter and reuse the QR. The buyer enters the amount. Reconcile each bank credit manually before fulfilling an order.
+
+```ts
+const counter = await payments.staticQR({
+  provider: "nepalpay",
+  billNumber: "STORE-01",
+});
+// Render counter.action.text and store counter.validationTraceId.
+```
 
 ## Use Khalti
 

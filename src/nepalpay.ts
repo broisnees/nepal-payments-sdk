@@ -2,6 +2,8 @@ import { createPrivateKey, sign } from "node:crypto";
 import type {
   Attempt,
   NepalpayConfig,
+  StaticQRInput,
+  StaticQRResult,
   NepalpayReceipt,
   Mode,
   ResultByProvider,
@@ -76,29 +78,33 @@ export function nepalpay(
       body: JSON.stringify(body),
     });
 
-  async function checkout(
-    attempt: Attempt,
+  async function generate(
+    billNumber: string,
     description: string,
-  ): Promise<ResultByProvider["nepalpay"]> {
-    const billNumber = attempt.attemptId;
+    transactionAmount?: string,
+  ): Promise<StaticQRResult> {
     requireInput(
-      billNumber.length <= 25 && description.length <= 25,
-      "NEPALPAY bill number and description must fit 25 characters",
+      typeof billNumber === "string" &&
+        /^[A-Za-z0-9-]{1,25}$/.test(billNumber) &&
+        typeof description === "string" &&
+        description.trim() &&
+        description.length <= 25,
+      "Invalid NEPALPAY bill number or description",
     );
-    const transactionAmount = rupees(attempt.amountPaisa);
+    const dynamic = transactionAmount !== undefined;
     const transactionCurrency = 524;
     const payload = [
       acquirerId,
       merchantId,
       merchantCategoryCode,
       transactionCurrency,
-      transactionAmount,
+      ...(dynamic ? [transactionAmount] : []),
       billNumber,
       username,
     ].join(",");
     const token = sign("sha256", Buffer.from(payload), key).toString("base64");
     const result = await post("/qr/generateQR", {
-      pointOfInitialization: 12,
+      pointOfInitialization: dynamic ? 12 : 11,
       acquirerId,
       merchantId,
       merchantName,
@@ -108,7 +114,7 @@ export function nepalpay(
       merchantCountry: "NP",
       merchantLanguage: "en",
       transactionCurrency,
-      transactionAmount,
+      ...(dynamic ? { transactionAmount } : {}),
       valueOfConvenienceFeeFixed: "0.00",
       storeLabel,
       terminalLabel,
@@ -122,20 +128,14 @@ export function nepalpay(
       result.responseCode !== "000" ||
       !isRecord(data) ||
       typeof data.validationTraceId !== "string" ||
-      !data.validationTraceId ||
+      !data.validationTraceId.trim() ||
       typeof data.qrString !== "string" ||
-      !data.qrString
+      !data.qrString.trim()
     ) {
       throw new PaymentError("gateway", "NEPALPAY did not return a usable QR");
     }
     return {
-      receipt: {
-        ...attempt,
-        provider: "nepalpay",
-        merchantId,
-        acquirerId,
-        validationTraceId: data.validationTraceId,
-      },
+      validationTraceId: data.validationTraceId,
       action: {
         type: "qr",
         text: data.qrString,
@@ -145,6 +145,29 @@ export function nepalpay(
     };
   }
 
+  async function checkout(
+    attempt: Attempt,
+    description: string,
+  ): Promise<ResultByProvider["nepalpay"]> {
+    const { action, validationTraceId } = await generate(
+      attempt.attemptId,
+      description,
+      rupees(attempt.amountPaisa),
+    );
+    return {
+      action,
+      receipt: {
+        ...attempt,
+        provider: "nepalpay",
+        merchantId,
+        acquirerId,
+        validationTraceId,
+      },
+    };
+  }
+  function staticQR({ billNumber, description }: StaticQRInput) {
+    return generate(billNumber, description ?? billNumber);
+  }
   async function verify(receipt: NepalpayReceipt): Promise<Verification> {
     const { validationTraceId } = receipt;
     match(
@@ -183,5 +206,5 @@ export function nepalpay(
     }
     return settled ?? { status: "pending" };
   }
-  return { checkout, verify };
+  return { checkout, staticQR, verify };
 }
