@@ -23,6 +23,33 @@ for (const group of document.querySelectorAll(".managers")) {
       }
     };
 }
+const gatewayTabs = [...document.querySelectorAll("[role=tab]")];
+function selectTab(tab) {
+  for (const t of gatewayTabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  }
+}
+for (const [i, tab] of gatewayTabs.entries()) {
+  tab.onclick = () => selectTab(tab);
+  tab.onkeydown = (event) => {
+    const last = gatewayTabs.length - 1;
+    const to = {
+      ArrowDown: i === last ? 0 : i + 1,
+      ArrowRight: i === last ? 0 : i + 1,
+      ArrowUp: i ? i - 1 : last,
+      ArrowLeft: i ? i - 1 : last,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    selectTab(gatewayTabs[to]);
+    gatewayTabs[to].focus();
+  };
+}
 const notice = document.querySelector("[role=status]");
 let hideNotice;
 function announce(message) {

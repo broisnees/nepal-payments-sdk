@@ -2,7 +2,8 @@ import { operations } from "./operations.mjs";
 import { handbook } from "./handbook.mjs";
 import { providers } from "./providers.mjs";
 import { providerPages } from "./provider-page.mjs";
-import { header, home, icon, walkthrough } from "./layout.mjs";
+import { home } from "./home.mjs";
+import { header, icon, walkthrough } from "./layout.mjs";
 import { createHash } from "node:crypto";
 import { gateways } from "./guides.mjs";
 import TurndownService from "turndown";
@@ -62,7 +63,6 @@ const css = asset(
   "site.css",
   readFileSync("site.css", "utf8").replace("/inter.woff2", font),
 );
-const cubes = asset("cubes.js", readFileSync("cubes.js"));
 const js = asset("site.js", readFileSync("site.js"));
 const gatewayIcons = Object.fromEntries(
   gateways.map(([id]) => {
@@ -427,7 +427,15 @@ writeFileSync(
     })),
   ),
 );
-page("/", "TypeScript SDK", home(installBlock, gatewayIcons, version) + `<script defer src="${cubes}"></script>`);
+page(
+  "/",
+  "TypeScript SDK",
+  (await home({ code, install: installBlock, gatewayIcons, mark: icons.white }))
+    .replaceAll(
+      "<button data-copy>Copy</button>",
+      `<button data-copy aria-label="Copy code">${icon("clipboard")}</button>`,
+    ),
+);
 writeFileSync(
   "dist/404.html",
   '<!doctype html><title>Page not found</title><a href="/docs/">Return to the SDK quickstart</a>',

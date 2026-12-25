@@ -1,5 +1,3 @@
-import { gateways } from "./guides.mjs";
-
 import {
   ClipboardIcon,
   Alert01Icon,
@@ -165,23 +163,4 @@ export async function walkthrough(code) {
     ),
   );
   return `<p>Follow an eSewa sandbox checkout from the browser to your server and back. See <a href="/docs/database/">Database setup</a> for working database helpers.</p>${examples.join("")}`;
-}
-
-export function home(installBlock, gatewayIcons, version) {
-  const logo = id => `<img width="26" height="26" src="${gatewayIcons[id]}" alt="">`;
-  const pill = (id,name) => `<a href="/docs/${id}/">${logo(id)}${name}</a>`;
-  return `<section class="start-here">
-    <canvas id="cubes" aria-hidden="true"></canvas>
-    <div class="intro">
-      <a class="release" href="/docs/quick-start/#install"><i></i>v${version} on npm ${icon("arrow")}</a>
-      <h1>Nepal Payments <em>SDK</em></h1>
-      <p>Accept payments with <span>${pill("esewa","eSewa")},</span> <span>${pill("khalti","Khalti")},</span> ${pill("fonepay","Fonepay")}<br> and <a href="#gateways">five more gateways</a> directly from your TypeScript server.</p>
-      <div class="actions"><a class="quick" href="/docs/quick-start/">Get started ${icon("arrow")}</a>
-      <div class="terminal">${installBlock}</div></div>
-    </div>
-  </section>
-  <section id="gateways" aria-labelledby="gateways-title">
-    <h2 id="gateways-title">Gateway guides</h2><a class="compare" href="/docs/providers/">Compare all ${icon("arrow")}</a>
-    <div class="directory">${gateways.map(([id, name, detail]) => `<a href="/docs/${id}/">${logo(id)}<div><strong>${name}</strong><span>${detail.split(" · ")[1]}</span></div>${icon("arrow")}</a>`).join("")}</div>
-  </section>`;
 }
