@@ -19,6 +19,7 @@ const archive = name + "-" + version + ".tgz";
 const install = "npm install " + name;
 rmSync("dist", { force: true, recursive: true });
 mkdirSync("dist");
+
 const icons = {};
 for (const color of ["black", "white"]) {
   const path = "logos/nepal-payments-" + color;
@@ -113,19 +114,45 @@ const sections = [
     "",
     "Nepal Payments SDK",
     `
-<p>Integrate nine payment gateways using one TypeScript SDK.</p>
-<p>Your server calls <code>checkout()</code> to prepare a payment and <code>verify()</code> to confirm it. You use your merchant account directly. GetPay requires manual review. CyberSource uses signed notifications.</p>
-<p>The SDK runs on Node.js 22.18 or later and has no runtime dependencies. Your app keeps the credentials, payment records and order history.</p>
-<p>Try the eSewa sandbox example below. It signs a form locally, so you can run it without a merchant account or a real payment.</p>
-<h2>Add it to your app</h2><p>Run this in the folder that contains your backend.</p>
-${installBlock}
-<p>The package includes TypeScript declarations. You can also <a href="/${archive}">download version ${version}</a> to install offline.</p>
-<h2>Create a checkout</h2><p>Save this as <code>checkout.mjs</code>. Amounts use integer paisa. NPR 125.50 is 12550 paisa.</p>
+<p>Accept payments through nine gateways in Nepal using your own merchant accounts and one TypeScript SDK.</p>
+<p>Start with the <a href="/docs/quick-start/">Quick Start</a> to create your first checkout in the eSewa sandbox. It runs locally without merchant credentials.</p>
+<div class="terminal">${installBlock}</div>
+<h2>How payments work</h2><p>Your server prepares a checkout and keeps the receipt. Your buyer completes the payment with the gateway. Your server then checks the receipt before fulfilling the order.</p>
+<h2>Choose an integration</h2><p>Use the <a href="/docs/checkout/">checkout guide</a> to handle a redirect, form or QR code. Each gateway guide lists the credentials you need, what to send to the browser and how to verify the result.</p>
+<h2>Prepare for production</h2><p>Test the full flow with your merchant account. Follow the <a href="/docs/security/">production checklist</a> to handle duplicate callbacks, failed attempts and payments that require review.</p>
+<h2>Work with an agent</h2><p>Give your coding agent the <a href="/llms.txt">guide index</a> or the <a href="/docs/agents/">integration skills</a> for your project.</p>`,
+  ],
+  [
+    "quick-start",
+    "Quick Start",
+    `<p>Install the SDK and prepare your first eSewa checkout in the sandbox.</p>
+<p>This guide uses eSewa. You can run the example locally without a merchant account or a real payment.</p>
+<p>For other gateways, keep the same <code>checkout()</code> and <code>verify()</code> calls. Follow the provider guide for credentials, browser actions and callback fields.</p>
+<h2>Install</h2>
+${await code(install, "Terminal", "bash")}
+<h2>Set up your environment</h2>
+<p>Use Node.js 22.18 or later. For the sandbox, skip the keys below. For production, set these variables in your server environment using the values from eSewa.</p>
+${await code("ESEWA_PRODUCT_CODE=\nESEWA_SECRET_KEY=", ".env", "bash")}
+<div class="warning">${icon("warning")}<div><strong>Warning</strong><p>Keep merchant credentials on your server. Never expose them in browser code, public environment variables or version control.</p></div></div>
+<h2>Create a checkout</h2><p>Save this as <code>checkout.mjs</code>. It prepares a signed form for NPR 125.50 (12550 paisa).</p>
 ${await code(example, "checkout.mjs")}
 <h2>Run it</h2>${await code("node checkout.mjs", "Terminal", "bash")}
 <p>You should see <code>esewa post 125.50</code>. Store the receipt on your server and send the action to the browser.</p>
-<h2>Where to go next</h2><p><a href="/docs/checkout/">Choose a gateway</a> or learn how to <a href="/docs/verify/">verify a payment</a> before fulfilling the order.</p>
-<h2>Use a coding agent</h2><p>Choose the <a href="${repo}/tree/main/skills/nepal-payments-sdk">SDK skill</a> for this package or the <a href="${repo}/tree/main/skills/nepal-payments-direct">direct integration skill</a> to use the provider APIs yourself.</p>`,
+<h2>Connect your merchant account</h2><p>After completing your merchant sandbox tests, replace the example client with this server-side configuration. Replace the example origin with your registered domain.</p>
+${await code(
+  `const payments = createPayments({
+  mode: "production",
+  allowedReturnOrigins: ["https://shop.example"],
+  esewa: {
+    productCode: process.env.ESEWA_PRODUCT_CODE,
+    secretKey: process.env.ESEWA_SECRET_KEY,
+  },
+});`,
+  "payments.mjs",
+  "js",
+)}
+<p>Call <code>checkout()</code> on your server and save the receipt before returning the action to the browser. Call <code>verify()</code> with the saved receipt before fulfilling the order. GetPay requires manual review. CyberSource uses signed notifications.</p><p><a href="/docs/checkout/">Choose a gateway</a> or learn how to <a href="/docs/verify/">verify a payment</a> before fulfilling the order.</p>
+<p>The SDK includes TypeScript declarations and has no runtime dependencies. You can also <a href="/${archive}">download version ${version}</a> for offline installation.</p><h2>Use a coding agent</h2><p>Choose the <a href="${repo}/tree/main/skills/nepal-payments-sdk">SDK skill</a> for this package or the <a href="${repo}/tree/main/skills/nepal-payments-direct">direct integration skill</a> to use the provider APIs yourself.</p>`,
   ],
   [
     "checkout",
@@ -306,8 +333,8 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="light" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js?v=${jsVersion}" defer></script></head><body>
- ${header(brand, repo)}
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js?v=${jsVersion}" defer></script></head><body>
+ ${header(brand, repo, path !== "/")}
  <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · v${version}</span><a href="/docs/api/">API reference</a><a href="/docs/agents/">Agents</a><a href="${repo}">GitHub ↗</a></footer></body></html>`,
   );
 }
@@ -315,21 +342,28 @@ const markdown = new TurndownService({
   headingStyle: "atx",
   codeBlockStyle: "fenced",
 });
-markdown.remove(["button", "script"]);
+markdown.remove(["button", "script", "svg"]);
 markdown.addRule("commands", {
   filter: (n) => n.classList.contains("command"),
   replacement: (_, n) =>
     "\n\n    " + n.querySelector("code").textContent + "\n\n",
 });
 const groups = {
-  Start: ["", "checkout"],
+  "Getting Started": ["", "quick-start", "security"],
+  "Core Concepts": ["checkout", "verify"],
   Gateways: gateways.map((g) => g[0]),
-  Reference: ["verify", "api", "security", "agents"],
+  Reference: ["api", "agents"],
 };
 const order = Object.values(groups).flat();
 sections.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+const titles = new Map(
+  sections.map(([slug, title]) => [slug, slug ? title : "Overview"]),
+);
+function adjacent(slug, label) {
+  if (slug === undefined) return "";
+  return `<a class="${label.toLowerCase()}" href="${url(slug)}"><small>${icon("arrow")}${label}</small>${titles.get(slug)}</a>`;
+}
 for (const [i, [slug, title, body]] of sections.entries()) {
-  const next = sections[(i + 1) % sections.length];
   const md = url(slug) + "index.md";
   const headings = [];
   const article = body.replace(/<h2>(.*?)<\/h2>/g, (_, text) => {
@@ -343,17 +377,28 @@ for (const [i, [slug, title, body]] of sections.entries()) {
   const nav = Object.entries(groups)
     .map(
       ([label, links]) =>
-        `<section><strong>${label}</strong>${links.map((s) => `<a href="${url(s)}" ${slug === s ? 'aria-current="page"' : ""}>${s ? sections.find((item) => item[0] === s)[1] : "Getting started"}</a>`).join("")}</section>`,
+        `<section><strong>${label}</strong>${links.map((s) => `<a href="${url(s)}" ${slug === s ? 'aria-current="page"' : ""}>${titles.get(s)}</a>`).join("")}</section>`,
     )
     .join("");
-  const toc = `<strong>${icon("list")} On this page</strong>${headings.join("")}<a class="markdown" href="${md}">View as Markdown</a><a href="/llms.txt">Agent index</a>`;
+  const toc = `<strong>${icon("list")} On this page</strong>${headings.join("")}<div class="resources"><a href="${md}">${icon("file")}View Markdown</a><a href="/llms.txt">${icon("spark")}Agent index</a></div>`;
+  const tools = `<div class="page-tools"><button data-page="${md}">${icon("copy")}<span>Copy Markdown</span></button><details class="open-page"><summary>Open ${icon("down")}</summary><div><a href="${md}">Markdown</a><a href="/llms-full.txt">All guides</a><a href="${repo}">GitHub ↗</a></div></details></div>`;
+  const content = article
+    .replace("</p>", "</p>" + tools)
+    .replaceAll(
+      "<button data-copy>Copy</button>",
+      `<button data-copy aria-label="Copy code">${icon("clipboard")}</button>`,
+    );
   page(
     url(slug),
     title,
     `<div class="docs">
- <details class="mobile"><summary>Documentation</summary>${nav}${toc}</details>
- <aside class="sidebar" aria-label="Documentation"><button data-search>${icon("search")} Search docs <kbd>⌘ K</kbd></button>${nav}</aside>
- <article><div class="crumb"><a href="/docs/">Docs</a> / ${Object.keys(groups).find((group) => groups[group].includes(slug))}</div><h1>${title}</h1>${article}<a class="next" href="${url(next[0])}">${next[1]} →</a></article>
+ <details class="mobile"><summary>${icon("menu")} Documentation ${icon("down")}</summary><div>${nav}${toc}</div></details>
+ <aside id="docs-nav" class="sidebar" aria-label="Documentation"><div class="side-head">${brand}<button data-collapse aria-label="Collapse sidebar" aria-controls="docs-nav">${icon("panel")}</button></div>
+ <button data-search>${icon("search")} Search <kbd>⌘</kbd><kbd>K</kbd></button>${nav}
+ <div class="side-foot"><a href="${repo}">GitHub ↗</a><a href="https://www.npmjs.com/package/nepal-payments-sdk">v${version}</a><button aria-label="Use light documentation theme" data-mode="light">${icon("sun")}</button><button aria-label="Use black documentation theme" data-mode="dark">${icon("theme")}</button></div></aside>
+ <button data-expand aria-label="Expand sidebar" aria-controls="docs-nav">${icon("panel")}</button>
+ <article><h1>${title}</h1>${content}
+ <div class="pager">${adjacent(order[i - 1], "Previous")}${adjacent(order[i + 1], "Next")}</div></article>
  <aside class="toc" aria-label="On this page">${toc}</aside></div>`,
   );
   writeFileSync(

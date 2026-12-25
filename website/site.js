@@ -1,12 +1,14 @@
 const root = document.documentElement;
-root.dataset.theme =
-  localStorage.getItem("theme") ||
-  root.dataset.theme ||
-  (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
-document.getElementById("theme").onclick = () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  localStorage.setItem("theme", root.dataset.theme);
-};
+if (document.getElementById("theme")) {
+  root.dataset.theme =
+    localStorage.getItem("theme") ||
+    root.dataset.theme ||
+    (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
+  document.getElementById("theme").onclick = () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("theme", root.dataset.theme);
+  };
+}
 for (const group of document.querySelectorAll(".managers, .switches")) {
   const tabs = group.querySelectorAll("button");
   for (const button of tabs)
@@ -20,6 +22,7 @@ for (const group of document.querySelectorAll(".managers, .switches")) {
 }
 for (const button of document.querySelectorAll("[data-copy]"))
   button.onclick = async () => {
+    const original = button.innerHTML;
     const code = button.closest(".code").querySelector("code");
     try {
       await navigator.clipboard.writeText(code.textContent);
@@ -28,7 +31,7 @@ for (const button of document.querySelectorAll("[data-copy]"))
       window.getSelection().selectAllChildren(code);
       button.textContent = "Selected";
     }
-    setTimeout(() => (button.textContent = "Copy"), 1800);
+    setTimeout(() => (button.innerHTML = original), 1600);
   };
 for (const link of document.querySelectorAll(".mobile a")) {
   link.onclick = () => {
@@ -38,10 +41,15 @@ for (const link of document.querySelectorAll(".mobile a")) {
 const anchors = [...document.querySelectorAll('.toc a[href^="#"]')];
 if (anchors.length) {
   const updateSection = () => {
-    const current = anchors.findLast(
-      (a) => document.querySelector(a.hash).getBoundingClientRect().top <= 110,
-    );
-    for (const a of anchors) a.classList.toggle("current", a === current);
+    const current =
+      window.innerHeight + scrollY >= document.documentElement.scrollHeight - 2
+        ? anchors.at(-1)
+        : anchors.findLast(
+            (a) =>
+              document.querySelector(a.hash).getBoundingClientRect().top <= 110,
+          );
+    for (const a of anchors)
+      a.classList.toggle("current", a === (current ?? anchors[0]));
   };
   addEventListener("scroll", updateSection, { passive: true });
   updateSection();
@@ -102,3 +110,62 @@ document.addEventListener("click", (event) => {
   if (!menu.contains(event.target) || event.target.closest("a"))
     menu.open = false;
 });
+const copyPage = document.querySelector("[data-page]");
+if (copyPage) {
+  const modes = document.querySelectorAll("[data-mode]");
+  function setMode(name) {
+    root.dataset.theme = name;
+    for (const button of modes)
+      button.setAttribute("aria-pressed", String(button.dataset.mode === name));
+  }
+  setMode(
+    innerWidth > 760 && localStorage.getItem("docs-theme") === "light"
+      ? "light"
+      : "dark",
+  );
+  for (const button of modes)
+    button.onclick = () => {
+      setMode(button.dataset.mode);
+      localStorage.setItem("docs-theme", button.dataset.mode);
+    };
+  const key = document.querySelector(".sidebar kbd");
+  if (!/Mac|iPhone|iPad/.test(navigator.platform)) key.textContent = "Ctrl";
+  const collapse = document.querySelector("[data-collapse]");
+  const expand = document.querySelector("[data-expand]");
+  collapse.onclick = () => {
+    root.classList.add("collapsed");
+    expand.focus();
+  };
+  expand.onclick = () => {
+    root.classList.remove("collapsed");
+    collapse.focus();
+  };
+  const openPage = document.querySelector(".open-page");
+  document.addEventListener("click", (e) => {
+    if (!openPage.contains(e.target)) openPage.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") openPage.open = false;
+  });
+  const active = document.querySelector(".sidebar [aria-current]");
+  const sidebar = active.closest("aside");
+  if (active.offsetTop + active.offsetHeight > sidebar.clientHeight - 70)
+    sidebar.scrollTop = active.offsetTop - sidebar.clientHeight / 2;
+  const markdown = fetch(copyPage.dataset.page)
+    .then((response) => (response.ok ? response.text() : null))
+    .catch(() => null);
+  copyPage.onclick = async () => {
+    try {
+      const text = await markdown;
+      if (!text) throw Error();
+      await navigator.clipboard.writeText(text);
+      copyPage.querySelector("span").textContent = "Copied";
+      setTimeout(
+        () => (copyPage.querySelector("span").textContent = "Copy Markdown"),
+        1800,
+      );
+    } catch {
+      location.assign(copyPage.dataset.page);
+    }
+  };
+}

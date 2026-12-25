@@ -1,6 +1,18 @@
 import { gateways } from "./guides.mjs";
 
 const paths = {
+  clipboard:
+    "M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9z",
+  warning:
+    "M10.5 4a1.7 1.7 0 0 1 3 0l9 15A1.5 1.5 0 0 1 21 21H3a1.5 1.5 0 0 1-1.5-2ZM12 9v5m0 3v.2",
+  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+
+  down: "m6 9 6 6 6-6",
+  panel: "M3 3h18v18H3zM10 3v18",
+  copy: "M9 9h12v12H9zM15 6V3H3v12h3",
+  verify: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12l3 3 7-7",
+  spark: "M10 3q1 9 9 10-8 1-9 9-1-8-9-9 8-1 9-10ZM19 2v6m-3-3h6",
+  file: "M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h4",
   arrow: "M5 12h14m-6-6 6 6-6 6",
   book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14",
   search: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6",
@@ -17,10 +29,10 @@ const paths = {
 export const icon = (name) =>
   `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
 
-export function header(brand, repo) {
+export function header(brand, repo, docs) {
   const links = `<a href="/docs/">docs</a><a href="/docs/checkout/">checkout</a><a href="/#gateways">gateways</a><a href="/docs/api/">api</a>`;
   return `<header><nav class="wrap">${brand}<div class="links">${links}</div>
- <button data-search aria-label="Search documentation">${icon("search")}</button><button id="theme" aria-label="Toggle color theme">${icon("theme")}</button>
+ <button data-search aria-label="Search documentation">${icon("search")}</button>${docs ? "" : `<button id="theme" aria-label="Toggle color theme">${icon("theme")}</button>`}
  <a class="github" href="${repo}" aria-label="Star on GitHub">${icon("star")}<span>Star on GitHub</span></a>
  <details class="menu"><summary aria-label="Navigation">${icon("menu")}</summary><div>${links}<a href="/docs/agents/">agents</a></div></details>
  </nav></header>
