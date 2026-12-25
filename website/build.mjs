@@ -1,9 +1,10 @@
-import { header, home, icon } from "./layout.mjs";
+import { header, home, icon, walkthrough } from "./layout.mjs";
 import { createHash } from "node:crypto";
 import { gateways, guides } from "./guides.mjs";
 import TurndownService from "turndown";
 import { execFileSync } from "node:child_process";
 import {
+  cpSync,
   copyFileSync,
   mkdirSync,
   readFileSync,
@@ -19,6 +20,7 @@ const archive = name + "-" + version + ".tgz";
 const install = "npm install " + name;
 rmSync("dist", { force: true, recursive: true });
 mkdirSync("dist");
+cpSync("gateways", "dist/gateways", { recursive: true });
 
 const icons = {};
 for (const color of ["black", "white"]) {
@@ -272,6 +274,7 @@ const payments = createPayments({
 <h2>Display a QR code</h2><p>Choose <code>nepalpay</code> in <a href="/docs/checkout/">checkout</a>. A return URL is optional. Keep the attempt ID and description within 25 characters. Save the receipt, including the validation trace ID. Render <code>action.text</code> with a QR library or display <code>action.imageBase64</code> as a PNG when available.</p>
 <h2>Check the report</h2><p>Call <code>verify(receipt)</code> from your backend on a bounded schedule. Only one matching successful debit and confirmed credit can return paid. Deferred credits, refunds and multiple debits require review.</p>`,
   ],
+  ["walkthrough", "Checkout walkthrough", await walkthrough(code)],
   ...(await guides(code)),
   [
     "security",
@@ -333,7 +336,7 @@ function page(path, title, body) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     dir + "index.html",
-    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="light" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js?v=${jsVersion}" defer></script></head><body>
+    `<!doctype html><html lang="en" ${path.startsWith("/docs/") ? 'data-theme="dark" class="documentation"' : 'data-theme="dark" class="home"'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Nepal Payments</title><meta name="description" content="Integrate nine payment gateways with your Node.js server. A TypeScript SDK for direct checkout and verification in Nepal."><link rel="icon" href="${icons.black}" type="image/svg+xml"><link rel="icon" href="${icons.white}" type="image/svg+xml" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="/site.css?v=${cssVersion}"><script src="/site.js?v=${jsVersion}" defer></script></head><body>
  ${header(brand, repo, path !== "/")}
  <main class="wrap">${body}</main><footer class="wrap"><span>Nepal Payments · v${version}</span><a href="/docs/api/">API reference</a><a href="/docs/agents/">Agents</a><a href="${repo}">GitHub ↗</a></footer></body></html>`,
   );
@@ -350,7 +353,7 @@ markdown.addRule("commands", {
 });
 const groups = {
   "Getting Started": ["", "quick-start", "security"],
-  "Core Concepts": ["checkout", "verify"],
+  "Core Concepts": ["checkout", "walkthrough", "verify"],
   Gateways: gateways.map((g) => g[0]),
   Reference: ["api", "agents"],
 };
@@ -441,7 +444,7 @@ writeFileSync(
     })),
   ),
 );
-page("/", "TypeScript SDK", await home(code, installBlock));
+page("/", "TypeScript SDK", home(installBlock));
 writeFileSync(
   "dist/404.html",
   '<!doctype html><title>Page not found</title><a href="/docs/">Return to the SDK quickstart</a>',

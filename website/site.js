@@ -9,7 +9,7 @@ if (document.getElementById("theme")) {
     localStorage.setItem("theme", root.dataset.theme);
   };
 }
-for (const group of document.querySelectorAll(".managers, .switches")) {
+for (const group of document.querySelectorAll(".managers")) {
   const tabs = group.querySelectorAll("button");
   for (const button of tabs)
     button.onclick = () => {

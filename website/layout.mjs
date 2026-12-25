@@ -31,10 +31,13 @@ export const icon = (name) =>
 
 export function header(brand, repo, docs) {
   const links = `<a href="/docs/">docs</a><a href="/docs/checkout/">checkout</a><a href="/#gateways">gateways</a><a href="/docs/api/">api</a>`;
-  return `<header><nav class="wrap">${brand}<div class="links">${links}</div>
+  const navigation = docs
+    ? links
+    : `<a href="/docs/">Docs</a><a href="/docs/api/">API</a>`;
+  return `<header><nav class="wrap">${brand}<div class="links">${navigation}</div>
  <button data-search aria-label="Search documentation">${icon("search")}</button>${docs ? "" : `<button id="theme" aria-label="Toggle color theme">${icon("theme")}</button>`}
- <a class="github" href="${repo}" aria-label="Star on GitHub">${icon("star")}<span>Star on GitHub</span></a>
- <details class="menu"><summary aria-label="Navigation">${icon("menu")}</summary><div>${links}<a href="/docs/agents/">agents</a></div></details>
+ <a class="github" href="${repo}" aria-label="GitHub">${icon("code")}<span>GitHub</span></a>
+ <details class="menu"><summary aria-label="Navigation">${icon("menu")}</summary><div>${navigation}<a href="/docs/agents/">agents</a></div></details>
  </nav></header>
  <dialog aria-label="Search documentation"><div>${icon("search")}<input type="search" aria-label="Search docs" placeholder="Search docs…" autofocus><button aria-label="Close search">Esc</button></div><section aria-live="polite"></section></dialog>`;
 }
@@ -121,24 +124,27 @@ async function confirmPayment(attemptId: string) {
 }`,
   ],
 ];
-export async function home(code, installBlock) {
-  const panels = await Promise.all(
+export async function walkthrough(code) {
+  const examples = await Promise.all(
     steps.map(
-      async (
-        [symbol, label, title, detail, guide, file, sample],
-        i,
-      ) => `<div class="step" id="step-${i}" ${i ? "hidden" : ""}>
- <div class="explain"><i>${icon(symbol)}</i><h3>${title}</h3><p>${detail}</p><a href="/docs/${guide}/">Read the guide ${icon("arrow")}</a></div>
- <div class="sample">${await code(sample, file)}</div></div>`,
+      async ([, label, title, detail, guide, file, sample]) =>
+        `<h2>${label}</h2><p>${detail}</p>${await code(sample, file)}<p><a href="/docs/${guide}/">${title} →</a></p>`,
     ),
   );
-  return `<section class="hero"><div class="badges"><span>Open source</span><span>TypeScript</span></div>
- <h1>One SDK for payments<br>in Nepal.</h1>
- <p>Accept payments through eSewa, Khalti and seven more gateways. Connect directly from your server using your own merchant accounts.</p>
- <div class="actions"><a class="primary" href="/docs/">Get started ${icon("arrow")}</a><a href="#gateways">${icon("book")} Explore gateways</a></div></section>
- <section class="block"><div class="heading"><h2>How a payment works</h2><p>Follow an eSewa payment from the buyer’s browser to your server and back to the gateway for verification.</p></div>
- <div class="walk"><div class="switches">${steps.map(([symbol, label], i) => `<button aria-controls="step-${i}" aria-pressed="${!i}">${icon(symbol)}${label}</button>`).join("")}</div>${panels.join("")}</div></section>
- <section class="block" id="gateways"><div class="heading"><h2>Choose your payment gateway</h2><p>Find the credentials, checkout steps and verification rules for each provider.</p></div>
- <div class="providers">${gateways.map(([id, name, detail]) => `<a href="/docs/${id}/"><strong>${name} ${icon("arrow")}</strong><span>${detail}</span></a>`).join("")}</div></section>
- <section class="block setup"><h2>Install the SDK</h2>${installBlock}<div class="actions"><a class="primary" href="/docs/">Quickstart ${icon("arrow")}</a><a href="/docs/agents/">Docs for agents</a></div></section>`;
+  return `<p>Follow an eSewa sandbox checkout from the browser to your server and back. The database helpers are placeholders for your application.</p>${examples.join("")}`;
+}
+
+export function home(installBlock) {
+  return `<div class="start-grid">
+  <section class="start-here">
+    <h1>Nepal Payments SDK</h1>
+    <p>Accept payments through nine gateways from your TypeScript server using your own merchant accounts.</p>
+    <div class="terminal">${installBlock}</div>
+    <a class="quick" href="/docs/quick-start/">Quick Start ${icon("arrow")}</a>
+  </section>
+  <section id="gateways" aria-labelledby="gateways-title">
+    <h2 id="gateways-title">Gateway guides</h2>
+    ${gateways.map(([id, name, detail]) => `<a href="/docs/${id}/"><img width="26" height="26" src="/gateways/${id}.${id === "esewa" ? "svg" : "png"}" alt=""><strong>${name}</strong><span>${detail.split(" · ")[1]}</span>${icon("arrow")}</a>`).join("")}
+  </section>
+  </div>`;
 }
