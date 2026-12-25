@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tgz
+.env*
+!.env.example
+*.pem
+*.pfx
+*.p12
+.DS_Store
